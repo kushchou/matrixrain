@@ -27,6 +27,8 @@ public class RainPreferences {
     public static final int DEFAULT_SPEED_PROGRESS = 70;
     public static final int DEFAULT_DENSITY_PROGRESS = 50;
     public static final String DEFAULT_THEME = THEME_CLASSIC;
+    public static final double MAX_STEP_INTERVAL_MS = 180.0;
+    public static final double MIN_STEP_INTERVAL_MS = 15.0;
 
     /**
      * Color palette configuration for Matrix Rain themes.
@@ -72,9 +74,20 @@ public class RainPreferences {
         }
     }
 
-    public static int calculateDrawDelay(int speedProgress) {
+    public static double calculateStepIntervalMs(int speedProgress) {
         int clamped = Math.max(0, Math.min(100, speedProgress));
-        return 75 - (clamped * 60) / 100; // 75ms at 0%, 33ms at 70%, 15ms at 100%
+        return MAX_STEP_INTERVAL_MS * Math.pow(MIN_STEP_INTERVAL_MS / MAX_STEP_INTERVAL_MS, clamped / 100.0);
+    }
+
+    public static double calculateEffectiveStepIntervalMs(double baseIntervalMs, boolean isPowerSaveMode) {
+        double clamped = Math.max(1.0, baseIntervalMs);
+        return isPowerSaveMode ? clamped * 2.0 : clamped;
+    }
+
+    public static float calculateSpeedMultiplier(int speedProgress) {
+        double defaultInterval = calculateStepIntervalMs(DEFAULT_SPEED_PROGRESS);
+        double currentInterval = calculateStepIntervalMs(speedProgress);
+        return (float) (defaultInterval / currentInterval);
     }
 
     public static int calculateFontSize(int glyphSizeProgress) {
@@ -82,7 +95,8 @@ public class RainPreferences {
         return 28 + (clamped * 28) / 100; // 28 at 0% (~39px), 42 at 50% (~59px), 56 at 100% (~78px)
     }
 
-    private int drawDelay = calculateDrawDelay(DEFAULT_SPEED_PROGRESS); // Default: 33ms (70%)
+    private int speedProgress = DEFAULT_SPEED_PROGRESS;
+    private double stepIntervalMs = calculateStepIntervalMs(DEFAULT_SPEED_PROGRESS);
     private int fontSize = calculateFontSize(DEFAULT_DENSITY_PROGRESS); // Default: 42
     private String currentTheme = DEFAULT_THEME;
     private boolean themeChanged = false;
@@ -108,8 +122,7 @@ public class RainPreferences {
             return false;
         }
 
-        int speedProgress = prefs.getInt(KEY_SPEED, DEFAULT_SPEED_PROGRESS);
-        drawDelay = calculateDrawDelay(speedProgress);
+        setSpeedProgress(prefs.getInt(KEY_SPEED, DEFAULT_SPEED_PROGRESS));
 
         int densityProgress = prefs.getInt(KEY_DENSITY, DEFAULT_DENSITY_PROGRESS);
         int newFontSize = calculateFontSize(densityProgress);
@@ -151,12 +164,18 @@ public class RainPreferences {
         return themeChanged;
     }
 
-    public int getDrawDelay() {
-        return drawDelay;
+    public int getSpeedProgress() {
+        return speedProgress;
     }
 
-    public void setDrawDelay(int drawDelay) {
-        this.drawDelay = drawDelay;
+    public double getStepIntervalMs() {
+        return stepIntervalMs;
+    }
+
+    public void setSpeedProgress(int speedProgress) {
+        int clamped = Math.max(0, Math.min(100, speedProgress));
+        this.speedProgress = clamped;
+        this.stepIntervalMs = calculateStepIntervalMs(clamped);
     }
 
     public int getFontSize() {

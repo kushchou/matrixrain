@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.PowerManager;
 import android.os.Process;
+import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.service.wallpaper.WallpaperService;
 import android.view.MotionEvent;
@@ -35,6 +36,7 @@ public class MatrixRainWallpaperService extends WallpaperService {
         private final RainPreferences prefs = new RainPreferences();
         private final RainSimulation simulation = new RainSimulation();
         private final RainRenderer renderer = new RainRenderer();
+        private final StepPacer stepPacer = new StepPacer();
 
         private final Runnable drawRunner = new Runnable() {
             @Override
@@ -71,7 +73,8 @@ public class MatrixRainWallpaperService extends WallpaperService {
                         renderHandler.post(new Runnable() {
                             @Override
                             public void run() {
-                                if (visible) {
+                                stepPacer.onIntervalChanged(SystemClock.uptimeMillis(), getEffectiveStepIntervalMs());
+                                if (MatrixRainEngine.this.visible) {
                                     renderHandler.removeCallbacks(drawRunner);
                                     renderHandler.post(drawRunner);
                                 }
@@ -97,6 +100,10 @@ public class MatrixRainWallpaperService extends WallpaperService {
             });
         }
 
+        private double getEffectiveStepIntervalMs() {
+            return RainPreferences.calculateEffectiveStepIntervalMs(prefs.getStepIntervalMs(), isPowerSaveMode);
+        }
+
         private int getScaledFontSize() {
             float density = getResources().getDisplayMetrics().density;
             int scaled = Math.round(prefs.getFontSize() * (density >= 3.0f ? 1.4f : 1.1f));
@@ -108,13 +115,19 @@ public class MatrixRainWallpaperService extends WallpaperService {
             renderHandler.post(new Runnable() {
                 @Override
                 public void run() {
+                    double oldInterval = prefs.getStepIntervalMs();
                     boolean fontChanged = prefs.load(sp != null ? sp : sharedPreferences);
                     renderer.applyTheme(prefs);
-                    if ((fontChanged || getScaledFontSize() != renderer.getFontSize()) && width > 0 && height > 0) {
-                        resizeMatrix();
-                    } else if (visible) {
-                        renderHandler.removeCallbacks(drawRunner);
-                        renderHandler.post(drawRunner);
+                    if (MatrixRainEngine.this.visible) {
+                        if ((fontChanged || getScaledFontSize() != renderer.getFontSize()) && width > 0 && height > 0) {
+                            resizeMatrix();
+                        } else {
+                            if (prefs.getStepIntervalMs() != oldInterval) {
+                                stepPacer.onIntervalChanged(SystemClock.uptimeMillis(), getEffectiveStepIntervalMs());
+                            }
+                            renderHandler.removeCallbacks(drawRunner);
+                            renderHandler.post(drawRunner);
+                        }
                     }
                 }
             });
@@ -127,7 +140,12 @@ public class MatrixRainWallpaperService extends WallpaperService {
                 @Override
                 public void run() {
                     renderHandler.removeCallbacks(drawRunner);
-                    if (visible) {
+                    stepPacer.reset();
+                    if (MatrixRainEngine.this.visible) {
+                        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                        if (pm != null) {
+                            isPowerSaveMode = pm.isPowerSaveMode();
+                        }
                         prefs.load(sharedPreferences);
                         renderer.applyTheme(prefs);
                         if (getScaledFontSize() != renderer.getFontSize() && width > 0 && height > 0) {
@@ -170,6 +188,7 @@ public class MatrixRainWallpaperService extends WallpaperService {
             renderHandler.post(new Runnable() {
                 @Override
                 public void run() {
+                    stepPacer.reset();
                     renderer.release();
                 }
             });
@@ -193,6 +212,7 @@ public class MatrixRainWallpaperService extends WallpaperService {
             renderHandler.post(new Runnable() {
                 @Override
                 public void run() {
+                    stepPacer.reset();
                     renderer.release();
                 }
             });
@@ -218,10 +238,11 @@ public class MatrixRainWallpaperService extends WallpaperService {
                 renderer.updateFontSize(fontSize);
                 renderer.resize(width, height);
 
-                int columns = width / fontSize;
-                int rows = height / fontSize;
+                int columns = Math.max(1, width / fontSize);
+                int rows = Math.max(1, height / fontSize);
                 simulation.resize(columns, rows, prefs);
 
+                stepPacer.reset();
                 draw();
             }
         }
@@ -232,16 +253,22 @@ public class MatrixRainWallpaperService extends WallpaperService {
                 return;
             }
 
-            simulation.step(prefs);
-            renderer.render(getSurfaceHolder(), simulation, prefs);
+            long nowMs = SystemClock.uptimeMillis();
+            double stepIntervalMs = getEffectiveStepIntervalMs();
+            int steps = stepPacer.advance(nowMs, stepIntervalMs);
+
+            if (steps > 0) {
+                for (int s = 0; s < steps; s++) {
+                    simulation.step(prefs);
+                    renderer.renderStep(simulation, prefs);
+                }
+                renderer.present(getSurfaceHolder());
+            }
 
             if (visible) {
-                long delay = prefs.getDrawDelay();
-                if (isPowerSaveMode) {
-                    // When battery saver is active, double delay / cap frame rate to ~20 FPS to conserve power
-                    delay = Math.max(50, delay * 2);
-                }
-                renderHandler.postDelayed(drawRunner, delay);
+                long afterRenderMs = SystemClock.uptimeMillis();
+                long delayMs = stepPacer.nextFrameDelayMs(afterRenderMs, stepIntervalMs);
+                renderHandler.postAtTime(drawRunner, afterRenderMs + delayMs);
             }
         }
     }

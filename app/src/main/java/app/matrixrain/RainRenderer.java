@@ -13,7 +13,7 @@ import androidx.core.content.res.ResourcesCompat;
 /**
  * SurfaceHolder-based bitmap double-buffer renderer for Matrix Rain.
  * Renders phosphor decay fade, glyph trailing, radiant dual-pass bloom heads, and glitches.
- * Uses a half-resolution RGB_565 offscreen buffer bitmap scaled up via GPU blit to minimize CPU cost and memory bandwidth.
+ * Uses a half-resolution ARGB_8888 offscreen buffer bitmap scaled up via GPU blit to minimize CPU cost and memory bandwidth.
  */
 public class RainRenderer {
 
@@ -208,9 +208,96 @@ public class RainRenderer {
         if (holder == null || sim == null) {
             return;
         }
+        renderStep(sim, prefs);
+        present(holder);
+    }
+
+    public void renderStep(RainSimulation sim, RainPreferences prefs) {
+        if (sim == null) {
+            return;
+        }
 
         if (prefs != null && (currentThemeName == null || !currentThemeName.equals(prefs.getCurrentTheme()))) {
             applyTheme(prefs);
+        }
+
+        synchronized (renderLock) {
+            if (bufferBitmap == null || bufferBitmap.isRecycled() || bufferCanvas == null) {
+                return;
+            }
+
+            // Phosphor decay fade overlay
+            bufferCanvas.drawRect(0, 0, width, height, fadePaint);
+
+            int columnSize = sim.getColumnSize();
+            int heightRows = sim.getHeightRows();
+
+            for (int i = 0; i < columnSize; i++) {
+                float x = i * fontSize;
+
+                // Glitch rendering
+                if (sim.isGlitching(i)) {
+                    int glitchY = sim.getGlitchY(i);
+                    char glitchChar = sim.getGlitchChar(i);
+                    Paint p = (sim.getColumnType(i) == RainSimulation.TYPE_BACKGROUND) ? backgroundPaint : textPaint;
+                    if (sim.getColumnType(i) == RainSimulation.TYPE_VIRUS) {
+                        p = virusPaint;
+                    } else if (sim.getColumnType(i) == RainSimulation.TYPE_GOLD) {
+                        p = goldPaint;
+                    }
+                    glyphBuf[0] = glitchChar;
+                    bufferCanvas.drawText(glyphBuf, 0, 1, x, glitchY * fontSize, p);
+                }
+
+                // Stepped columns: trailing glyph + glowing head
+                if (sim.hasStepped(i)) {
+                    int lastY = sim.getLastDropY(i);
+                    if (lastY >= 0 && lastY <= heightRows) {
+                        Paint bodyPaint;
+                        switch (sim.getColumnType(i)) {
+                            case RainSimulation.TYPE_BACKGROUND:
+                                bodyPaint = backgroundPaint;
+                                break;
+                            case RainSimulation.TYPE_VIRUS:
+                                bodyPaint = virusPaint;
+                                break;
+                            case RainSimulation.TYPE_GOLD:
+                                bodyPaint = goldPaint;
+                                break;
+                            default:
+                                bodyPaint = textPaint;
+                                break;
+                        }
+                        glyphBuf[0] = sim.getTrailChar(i);
+                        bufferCanvas.drawText(glyphBuf, 0, 1, x, lastY * fontSize, bodyPaint);
+                    }
+
+                    int curY = sim.getDropY(i);
+                    if (curY >= 0 && curY <= heightRows) {
+                        char ch = sim.getPreviousChar(i);
+                        glyphBuf[0] = ch;
+                        int colType = sim.getColumnType(i);
+
+                        if (colType == RainSimulation.TYPE_VIRUS) {
+                            bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, virusPaint);
+                        } else if (colType == RainSimulation.TYPE_GOLD) {
+                            bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, goldPaint);
+                        } else if (colType == RainSimulation.TYPE_BACKGROUND) {
+                            bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, backgroundPaint);
+                        } else {
+                            // Dual-pass head: radiant bloom glow aura first, then crisp brilliant core
+                            bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, headGlowPaint);
+                            bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, headCorePaint);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public void present(SurfaceHolder holder) {
+        if (holder == null) {
+            return;
         }
 
         Canvas canvas = null;
@@ -225,75 +312,8 @@ public class RainRenderer {
             }
 
             synchronized (renderLock) {
-                if (bufferBitmap == null || bufferBitmap.isRecycled() || bufferCanvas == null) {
+                if (bufferBitmap == null || bufferBitmap.isRecycled()) {
                     return;
-                }
-
-                // Phosphor decay fade overlay
-                bufferCanvas.drawRect(0, 0, width, height, fadePaint);
-
-                int columnSize = sim.getColumnSize();
-                int heightRows = sim.getHeightRows();
-
-                for (int i = 0; i < columnSize; i++) {
-                    float x = i * fontSize;
-
-                    // Glitch rendering
-                    if (sim.isGlitching(i)) {
-                        int glitchY = sim.getGlitchY(i);
-                        char glitchChar = sim.getGlitchChar(i);
-                        Paint p = (sim.getColumnType(i) == RainSimulation.TYPE_BACKGROUND) ? backgroundPaint : textPaint;
-                        if (sim.getColumnType(i) == RainSimulation.TYPE_VIRUS) {
-                            p = virusPaint;
-                        } else if (sim.getColumnType(i) == RainSimulation.TYPE_GOLD) {
-                            p = goldPaint;
-                        }
-                        glyphBuf[0] = glitchChar;
-                        bufferCanvas.drawText(glyphBuf, 0, 1, x, glitchY * fontSize, p);
-                    }
-
-                    // Stepped columns: trailing glyph + glowing head
-                    if (sim.hasStepped(i)) {
-                        int lastY = sim.getLastDropY(i);
-                        if (lastY >= 0 && lastY <= heightRows) {
-                            Paint bodyPaint;
-                            switch (sim.getColumnType(i)) {
-                                case RainSimulation.TYPE_BACKGROUND:
-                                    bodyPaint = backgroundPaint;
-                                    break;
-                                case RainSimulation.TYPE_VIRUS:
-                                    bodyPaint = virusPaint;
-                                    break;
-                                case RainSimulation.TYPE_GOLD:
-                                    bodyPaint = goldPaint;
-                                    break;
-                                default:
-                                    bodyPaint = textPaint;
-                                    break;
-                            }
-                            glyphBuf[0] = sim.getTrailChar(i);
-                            bufferCanvas.drawText(glyphBuf, 0, 1, x, lastY * fontSize, bodyPaint);
-                        }
-
-                        int curY = sim.getDropY(i);
-                        if (curY >= 0 && curY <= heightRows) {
-                            char ch = sim.getPreviousChar(i);
-                            glyphBuf[0] = ch;
-                            int colType = sim.getColumnType(i);
-
-                            if (colType == RainSimulation.TYPE_VIRUS) {
-                                bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, virusPaint);
-                            } else if (colType == RainSimulation.TYPE_GOLD) {
-                                bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, goldPaint);
-                            } else if (colType == RainSimulation.TYPE_BACKGROUND) {
-                                bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, backgroundPaint);
-                            } else {
-                                // Dual-pass head: radiant bloom glow aura first, then crisp brilliant core
-                                bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, headGlowPaint);
-                                bufferCanvas.drawText(glyphBuf, 0, 1, x, curY * fontSize, headCorePaint);
-                            }
-                        }
-                    }
                 }
 
                 // Blit offscreen buffer to surface canvas

@@ -4,6 +4,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.util.HashSet;
+import java.util.Random;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -140,12 +141,12 @@ public class RainSimulationTest {
     @Test
     public void testPreferencesDefaults() {
         RainPreferences prefs = new RainPreferences();
-        assertEquals("Default drawDelay should be 33ms", 33, prefs.getDrawDelay());
-        assertEquals("Calculated drawDelay for default should be 33ms",
-                RainPreferences.calculateDrawDelay(RainPreferences.DEFAULT_SPEED_PROGRESS), prefs.getDrawDelay());
-        assertEquals("Draw delay at 0% should be 75ms", 75, RainPreferences.calculateDrawDelay(0));
-        assertEquals("Draw delay at 100% should be 15ms", 15, RainPreferences.calculateDrawDelay(100));
-        assertTrue("Draw delay should never exceed 75ms", RainPreferences.calculateDrawDelay(-10) <= 75);
+        assertEquals("Default speedProgress should be 70", RainPreferences.DEFAULT_SPEED_PROGRESS, prefs.getSpeedProgress());
+        assertEquals("Default stepIntervalMs should match calculateStepIntervalMs(70)",
+                RainPreferences.calculateStepIntervalMs(RainPreferences.DEFAULT_SPEED_PROGRESS), prefs.getStepIntervalMs(), 1e-6);
+        assertEquals("Step interval at 0% should be 180.0ms", 180.0, RainPreferences.calculateStepIntervalMs(0), 1e-6);
+        assertEquals("Step interval at 100% should be 15.0ms", 15.0, RainPreferences.calculateStepIntervalMs(100), 1e-6);
+        assertTrue("Step interval should never exceed 180.0ms", RainPreferences.calculateStepIntervalMs(-10) <= 180.0);
         assertEquals("Default fontSize should be 42", 42, prefs.getFontSize());
         assertEquals("Font size at 0% should be 28", 28, RainPreferences.calculateFontSize(0));
         assertEquals("Font size at 100% should be 56", 56, RainPreferences.calculateFontSize(100));
@@ -181,5 +182,56 @@ public class RainSimulationTest {
 
         // Stepping empty simulation should not throw
         simulation.step(preferences);
+    }
+
+    @Test
+    public void testFeatureTogglesDisableSpecialDropsAndGlitches() {
+        RainSimulation seeded = new RainSimulation(new Random(42L));
+        RainPreferences prefs = new RainPreferences();
+        prefs.setVirusEnabled(false);
+        prefs.setGoldEnabled(false);
+        prefs.setDepthEnabled(false);
+        prefs.setMessagesEnabled(false);
+        prefs.setGlitchEnabled(false);
+
+        int cols = 40;
+        int rows = 30;
+        seeded.resize(cols, rows, prefs);
+
+        for (int step = 0; step < 200; step++) {
+            seeded.step(prefs);
+            assertFalse("Glitching must never occur when disabled", seeded.isGlitching());
+            for (int i = 0; i < cols; i++) {
+                assertEquals("All columns must be TYPE_NORMAL when special drops & depth are disabled",
+                        RainSimulation.TYPE_NORMAL, seeded.getColumnType(i));
+                assertFalse("Per-column glitch must be false when disabled", seeded.isGlitching(i));
+                assertEquals("Hidden word index must stay -1 when messages are disabled",
+                        -1, seeded.getWordActiveIndex(i));
+            }
+        }
+    }
+
+    @Test
+    public void testDeflectWithGoldEnabled() {
+        RainSimulation seeded = new RainSimulation(new Random(42L));
+        seeded.resize(10, 20, preferences);
+
+        boolean sawGold = false;
+        for (int i = 0; i < 100; i++) {
+            seeded.deflect(2, true);
+            assertEquals(0, seeded.getDropY(2));
+            assertEquals(-1, seeded.getLastDropY(2));
+            assertEquals(1, seeded.getSpeed(2));
+            assertEquals(0, seeded.getFrameCount(2));
+            if (seeded.getColumnType(2) == RainSimulation.TYPE_GOLD) {
+                sawGold = true;
+            }
+        }
+        assertTrue("Deflect with enableGold=true should occasionally produce TYPE_GOLD", sawGold);
+
+        for (int i = 0; i < 100; i++) {
+            seeded.deflect(2, false);
+            assertEquals(RainSimulation.TYPE_NORMAL, seeded.getColumnType(2));
+        }
     }
 }

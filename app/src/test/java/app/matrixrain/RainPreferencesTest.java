@@ -13,20 +13,53 @@ import static org.junit.Assert.assertTrue;
 public class RainPreferencesTest {
 
     @Test
-    public void testCalculateDrawDelay() {
-        // Lower bounds and negative inputs clamped to 0 -> 75ms
-        assertEquals("Draw delay for -50% should be clamped to 75ms", 75, RainPreferences.calculateDrawDelay(-50));
-        assertEquals("Draw delay for -1% should be clamped to 75ms", 75, RainPreferences.calculateDrawDelay(-1));
+    public void testCalculateStepIntervalMsBoundsAndMilestones() {
+        // Lower bounds and negative inputs clamped to 0 -> 180.0ms
+        assertEquals("Step interval for -50% should be clamped to 180.0ms", 180.0, RainPreferences.calculateStepIntervalMs(-50), 1e-6);
+        assertEquals("Step interval for -1% should be clamped to 180.0ms", 180.0, RainPreferences.calculateStepIntervalMs(-1), 1e-6);
 
         // Progress milestones: 0, 50, 70, 100
-        assertEquals("Draw delay at 0% should be 75ms (slow trickle)", 75, RainPreferences.calculateDrawDelay(0));
-        assertEquals("Draw delay at 50% should be 45ms", 45, RainPreferences.calculateDrawDelay(50));
-        assertEquals("Draw delay at 70% should be 33ms (default cascade)", 33, RainPreferences.calculateDrawDelay(70));
-        assertEquals("Draw delay at 100% should be 15ms (blazing fast cascade)", 15, RainPreferences.calculateDrawDelay(100));
+        assertEquals("Step interval at 0% should be 180.0ms (slow drift)", 180.0, RainPreferences.calculateStepIntervalMs(0), 1e-6);
+        assertEquals("Step interval at 50% should match exponential midpoint (~52ms)",
+                180.0 * Math.pow(15.0 / 180.0, 0.5), RainPreferences.calculateStepIntervalMs(50), 1e-6);
+        assertEquals(52L, Math.round(RainPreferences.calculateStepIntervalMs(50)));
+        assertEquals(32L, Math.round(RainPreferences.calculateStepIntervalMs(70)));
+        assertEquals("Step interval at 100% should be 15.0ms (blazing fast cascade)", 15.0, RainPreferences.calculateStepIntervalMs(100), 1e-6);
 
-        // Upper bounds > 100 clamped to 100 -> 15ms
-        assertEquals("Draw delay for 101% should be clamped to 15ms", 15, RainPreferences.calculateDrawDelay(101));
-        assertEquals("Draw delay for 200% should be clamped to 15ms", 15, RainPreferences.calculateDrawDelay(200));
+        // Upper bounds > 100 clamped to 100 -> 15.0ms
+        assertEquals("Step interval for 101% should be clamped to 15.0ms", 15.0, RainPreferences.calculateStepIntervalMs(101), 1e-6);
+        assertEquals("Step interval for 200% should be clamped to 15.0ms", 15.0, RainPreferences.calculateStepIntervalMs(200), 1e-6);
+    }
+
+    @Test
+    public void testExponentialSpeedCurveMonotonicity() {
+        for (int p = 0; p < 100; p++) {
+            double current = RainPreferences.calculateStepIntervalMs(p);
+            double next = RainPreferences.calculateStepIntervalMs(p + 1);
+            assertTrue("Step interval must strictly decrease from " + p + "% to " + (p + 1) + "%", current > next);
+        }
+
+        double expectedDecadeRatio = Math.pow(RainPreferences.MAX_STEP_INTERVAL_MS / RainPreferences.MIN_STEP_INTERVAL_MS, 0.1);
+        for (int p = 0; p <= 90; p += 10) {
+            double ratio = RainPreferences.calculateStepIntervalMs(p) / RainPreferences.calculateStepIntervalMs(p + 10);
+            assertEquals("Perceptual 10% notch ratio must stay constant", expectedDecadeRatio, ratio, 1e-6);
+        }
+    }
+
+    @Test
+    public void testSpeedMultiplierAndPowerSaveScaling() {
+        assertEquals("Default 70% must correspond to 1.0x multiplier", 1.0f, RainPreferences.calculateSpeedMultiplier(70), 1e-4f);
+        assertTrue("0% multiplier should be < 0.25x", RainPreferences.calculateSpeedMultiplier(0) < 0.25f);
+        assertTrue("100% multiplier should be > 2.0x", RainPreferences.calculateSpeedMultiplier(100) > 2.0f);
+
+        for (int p = 0; p < 100; p++) {
+            double baseCur = RainPreferences.calculateStepIntervalMs(p);
+            double baseNext = RainPreferences.calculateStepIntervalMs(p + 1);
+            double psCur = RainPreferences.calculateEffectiveStepIntervalMs(baseCur, true);
+            double psNext = RainPreferences.calculateEffectiveStepIntervalMs(baseNext, true);
+            assertEquals("Power save interval must be 2x base interval", baseCur * 2.0, psCur, 1e-6);
+            assertTrue("Power save mode must remain strictly monotonic without a flat clamp", psCur > psNext);
+        }
     }
 
     @Test
@@ -51,7 +84,8 @@ public class RainPreferencesTest {
         RainPreferences prefs = new RainPreferences();
 
         assertEquals(RainPreferences.DEFAULT_THEME, prefs.getCurrentTheme());
-        assertEquals(33, prefs.getDrawDelay());
+        assertEquals(RainPreferences.DEFAULT_SPEED_PROGRESS, prefs.getSpeedProgress());
+        assertEquals(RainPreferences.calculateStepIntervalMs(RainPreferences.DEFAULT_SPEED_PROGRESS), prefs.getStepIntervalMs(), 1e-6);
         assertEquals(42, prefs.getFontSize());
         assertFalse(prefs.isThemeChanged());
 
@@ -66,9 +100,6 @@ public class RainPreferencesTest {
     @Test
     public void testSettersAndGetters() {
         RainPreferences prefs = new RainPreferences();
-
-        prefs.setDrawDelay(50);
-        assertEquals(50, prefs.getDrawDelay());
 
         prefs.setFontSize(30);
         assertEquals(30, prefs.getFontSize());
@@ -121,5 +152,45 @@ public class RainPreferencesTest {
         RainPreferences.Palette unknownPalette = RainPreferences.getPalette("unknown_theme");
         assertNotNull(unknownPalette);
         assertEquals(RainPreferences.THEME_CLASSIC, unknownPalette.name);
+    }
+
+    @Test
+    public void testSetSpeedProgressClampingAndSync() {
+        RainPreferences prefs = new RainPreferences();
+
+        int[] inputs = {-25, 0, 50, 100, 250};
+        int[] expectedProgress = {0, 0, 50, 100, 100};
+        for (int i = 0; i < inputs.length; i++) {
+            prefs.setSpeedProgress(inputs[i]);
+            assertEquals(expectedProgress[i], prefs.getSpeedProgress());
+            assertEquals(RainPreferences.calculateStepIntervalMs(expectedProgress[i]), prefs.getStepIntervalMs(), 1e-6);
+        }
+    }
+
+    @Test
+    public void testCalculateEffectiveStepIntervalNormalAndClamping() {
+        assertEquals(32.0, RainPreferences.calculateEffectiveStepIntervalMs(32.0, false), 1e-6);
+        assertEquals(1.0, RainPreferences.calculateEffectiveStepIntervalMs(0.0, false), 1e-6);
+        assertEquals(1.0, RainPreferences.calculateEffectiveStepIntervalMs(-15.0, false), 1e-6);
+        assertEquals(2.0, RainPreferences.calculateEffectiveStepIntervalMs(0.0, true), 1e-6);
+    }
+
+    @Test
+    public void testCalculateSpeedMultiplierClamping() {
+        assertEquals(RainPreferences.calculateSpeedMultiplier(0), RainPreferences.calculateSpeedMultiplier(-50), 1e-6f);
+        assertEquals(RainPreferences.calculateSpeedMultiplier(100), RainPreferences.calculateSpeedMultiplier(200), 1e-6f);
+    }
+
+    @Test
+    public void testLoadNullSharedPreferencesIsNoOp() {
+        RainPreferences prefs = new RainPreferences();
+        prefs.setCurrentTheme(RainPreferences.THEME_CYAN);
+        prefs.setSpeedProgress(90);
+        prefs.setFontSize(36);
+
+        assertFalse(prefs.load(null));
+        assertEquals(RainPreferences.THEME_CYAN, prefs.getCurrentTheme());
+        assertEquals(90, prefs.getSpeedProgress());
+        assertEquals(36, prefs.getFontSize());
     }
 }
