@@ -13,4 +13,4 @@ KEY FEATURES:
 • Privacy First: 100% offline. Zero network permissions requested, zero trackers, zero analytics, and zero ads.
 
 Free & Open Source:
-100% free and open source with all features unlocked. Check out the source code at https://github.com/kush-chou/matrixrain
+100% free and open source with all features unlocked. Check out the source code at https://github.com/kushchou/matrixrain

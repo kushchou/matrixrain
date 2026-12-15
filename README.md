@@ -66,7 +66,7 @@ The web visualizer is built with pure HTML5 Canvas and vanilla JavaScript, featu
 Clone the repository and run the Gradle wrapper:
 
 ```bash
-git clone https://github.com/kush-chou/matrixrain.git
+git clone https://github.com/kushchou/matrixrain.git
 cd matrixrain
 
 # Build the release APK

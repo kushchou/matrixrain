@@ -219,7 +219,7 @@ public class SettingsActivity extends AppCompatActivity {
         if (footerCredits != null) {
             footerCredits.setOnClickListener(v -> {
                 try {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kush-chou/matrixrain"));
+                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/kushchou/matrixrain"));
                     startActivity(intent);
                 } catch (Exception ignored) {
                 }
