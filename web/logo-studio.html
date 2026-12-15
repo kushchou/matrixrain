@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>matrixrain // Logo Studio — Authentic Android App Icon Generator</title>
+  <meta name="description" content="Interactive Logo Studio and App Icon Designer for Matrix Rain. Create 512x512 Android adaptive icons with authentic phosphor glow, Katakana typography, and waterfall stagger.">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.png">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+  <!-- Fonts: Local self-hosted TTF (assets/fonts/share_tech_mono.ttf) -->
+
+  <style>
+    @font-face {
+      font-family: 'Share Tech Mono';
+      src: url('assets/fonts/share_tech_mono.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --matrix-green: #00ff66;
+      --matrix-green-glow: rgba(0, 255, 102, 0.4);
+      --matrix-dim: #11261a;
+      --bg-black: #000000;
+      --panel-bg: rgba(8, 14, 10, 0.88);
+      --panel-border: rgba(0, 255, 102, 0.22);
+      --card-bg: rgba(14, 24, 18, 0.75);
+      --text-main: #e8faed;
+      --text-muted: #6f957e;
+      --accent-cyan: #00e5ff;
+      --accent-gold: #ffd700;
+      --accent-red: #ff3344;
+      --font-mono: 'Share Tech Mono', 'JetBrains Mono', 'Consolas', 'Monaco', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #030604;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      line-height: 1.4;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020503;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 255, 102, 0.25);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 255, 102, 0.5);
+    }
+
+    /* Top Studio Header */
+    .studio-header {
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.95) 0%, rgba(5, 12, 8, 0.85) 100%);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .prompt-symbol {
+      color: var(--matrix-green);
+      font-size: 1.35rem;
+      font-weight: 700;
+      text-shadow: 0 0 10px var(--matrix-green);
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+    }
+
+    .brand-tag {
+      font-size: 0.72rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(0, 255, 102, 0.12);
+      border: 1px solid rgba(0, 255, 102, 0.35);
+      color: var(--matrix-green);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .header-links {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-decoration: none;
+      background: rgba(15, 25, 20, 0.6);
+      border: 1px solid rgba(0, 255, 102, 0.18);
+      transition: all 0.2s ease;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+
+    .nav-btn:hover {
+      color: #ffffff;
+      border-color: var(--matrix-green);
+      background: rgba(0, 255, 102, 0.15);
+      box-shadow: 0 0 10px rgba(0, 255, 102, 0.25);
+    }
+
+    /* Main Workspace Layout */
+    .studio-workspace {
+      display: grid;
+      grid-template-columns: minmax(540px, 1fr) 480px;
+      flex: 1;
+      min-height: calc(100vh - 58px);
+    }
+
+    @media (max-width: 1120px) {
+      .studio-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left Stage Viewport */
+    .stage-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 1.5rem;
+      position: relative;
+      background: radial-gradient(circle at center 40%, #060f0a 0%, #020403 80%);
+      border-right: 1px solid var(--panel-border);
+      overflow-y: auto;
+    }
+
+    .stage-toolbar {
+      width: 100%;
+      max-width: 512px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .stage-pill-group {
+      display: flex;
+      align-items: center;
+      background: rgba(8, 16, 12, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 0.2rem;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover {
+      color: var(--text-main);
+      background: rgba(0, 255, 102, 0.1);
+    }
+
+    .tool-btn.active {
+      color: #ffffff;
+      background: rgba(0, 255, 102, 0.25);
+      border: 1px solid rgba(0, 255, 102, 0.5);
+      box-shadow: 0 0 8px rgba(0, 255, 102, 0.3);
+    }
+
+    /* Canvas Stage Container */
+    .canvas-card {
+      position: relative;
+      width: 512px;
+      height: 512px;
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.9), 0 0 25px rgba(0, 255, 102, 0.12);
+      border: 1px solid rgba(0, 255, 102, 0.3);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      background-color: #000000;
+      flex-shrink: 0;
+    }
+
+    .stage-section.amoled-mode .canvas-card {
+      border-color: #111111;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 1);
+    }
+
+    .stage-section.grid-mode .canvas-card {
+      outline: 1px dashed rgba(0, 255, 102, 0.4);
+      outline-offset: 6px;
+    }
+
+    #logo-canvas {
+      width: 100%;
+      height: 100%;
+      max-width: 512px;
+      max-height: 512px;
+      display: block;
+      background-color: #000000;
+      image-rendering: -webkit-optimize-contrast;
+      image-rendering: crisp-edges;
+    }
+
+    @media (max-width: 560px) {
+      .stage-section {
+        padding: 1rem 0.75rem;
+      }
+      .canvas-card {
+        width: min(92vw, 512px);
+        height: min(92vw, 512px);
+      }
+    }
+
+    /* Canvas overlay badges */
+    .canvas-status-bar {
+      width: 100%;
+      max-width: 512px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.85rem;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .canvas-status-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--matrix-green);
+      box-shadow: 0 0 6px var(--matrix-green);
+    }
+
+    /* Export Actions Bar */
+    .export-card {
+      width: 100%;
+      max-width: 512px;
+      margin-top: 1.5rem;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .export-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .export-title {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .export-option-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+    }
+
+    .export-option-label input[type="checkbox"] {
+      accent-color: var(--matrix-green);
+      cursor: pointer;
+    }
+
+    .export-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.65rem;
+    }
+
+    .btn-export-primary {
+      grid-column: span 2;
+      background: linear-gradient(180deg, #0d381c 0%, #082412 100%);
+      border: 1px solid #00ff66;
+      color: #ffffff;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 0 15px rgba(0, 255, 102, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .btn-export-primary:hover {
+      background: linear-gradient(180deg, #134e28 0%, #0b3319 100%);
+      box-shadow: 0 0 22px rgba(0, 255, 102, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .btn-export-secondary {
+      background: rgba(14, 26, 18, 0.7);
+      border: 1px solid rgba(0, 255, 102, 0.25);
+      color: var(--text-main);
+      padding: 0.55rem 0.8rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-export-secondary:hover {
+      background: rgba(0, 255, 102, 0.15);
+      border-color: var(--matrix-green);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 255, 102, 0.2);
+    }
+
+    /* Right Sidebar Controls */
+    .controls-panel {
+      background: rgba(6, 12, 8, 0.92);
+      padding: 1.5rem;
+      overflow-y: auto;
+      max-height: calc(100vh - 58px);
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .section-title {
+      font-size: 0.82rem;
+      color: var(--matrix-green);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      font-weight: 700;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(0, 255, 102, 0.3) 0%, transparent 100%);
+    }
+
+    /* Presets Bar */
+    .preset-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .preset-btn {
+      background: rgba(12, 22, 16, 0.7);
+      border: 1px solid rgba(0, 255, 102, 0.2);
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .preset-btn:hover {
+      background: rgba(0, 255, 102, 0.12);
+      border-color: var(--matrix-green);
+      box-shadow: 0 0 12px rgba(0, 255, 102, 0.2);
+      transform: translateX(2px);
+    }
+
+    .preset-btn.active {
+      background: rgba(0, 255, 102, 0.18);
+      border-color: var(--matrix-green);
+      box-shadow: 0 0 15px rgba(0, 255, 102, 0.3);
+    }
+
+    .preset-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .preset-tag {
+      font-size: 0.7rem;
+      color: var(--matrix-green);
+      opacity: 0.8;
+    }
+
+    .preset-desc {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Layout Sliders Grid */
+    .control-group {
+      background: var(--card-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+    }
+
+    .slider-label {
+      color: var(--text-muted);
+    }
+
+    .slider-value {
+      color: var(--matrix-green);
+      font-weight: 700;
+    }
+
+    /* Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #09170f;
+      border-radius: 3px;
+      outline: none;
+      border: 1px solid rgba(0, 255, 102, 0.18);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--matrix-green);
+      cursor: pointer;
+      box-shadow: 0 0 8px var(--matrix-green);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.25);
+    }
+
+    /* Segmented Button Row */
+    .segmented-row {
+      display: flex;
+      background: #08140c;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segmented-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 0.4rem 0.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .segmented-btn:hover {
+      color: var(--text-main);
+      background: rgba(0, 255, 102, 0.08);
+    }
+
+    .segmented-btn.active {
+      color: #000000;
+      background: var(--matrix-green);
+      font-weight: 700;
+      box-shadow: 0 0 8px var(--matrix-green);
+    }
+
+    /* Per-Column Customizer Cards */
+    .columns-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .column-card {
+      background: rgba(10, 20, 14, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      transition: border-color 0.2s ease;
+    }
+
+    .column-card:hover {
+      border-color: rgba(0, 255, 102, 0.45);
+    }
+
+    .column-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .column-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .col-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .col-quick-actions {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .mini-icon-btn {
+      background: rgba(15, 30, 20, 0.7);
+      border: 1px solid rgba(0, 255, 102, 0.25);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+    }
+
+    .mini-icon-btn:hover {
+      border-color: var(--matrix-green);
+      color: #ffffff;
+    }
+
+    .column-input-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .matrix-input {
+      flex: 1;
+      background: #040906;
+      border: 1px solid rgba(0, 255, 102, 0.3);
+      border-radius: 5px;
+      padding: 0.45rem 0.65rem;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      outline: none;
+      letter-spacing: 2px;
+      transition: all 0.2s ease;
+    }
+
+    .matrix-input:focus {
+      border-color: var(--matrix-green);
+      box-shadow: 0 0 10px rgba(0, 255, 102, 0.3);
+    }
+
+    .select-palette {
+      background: #040906;
+      border: 1px solid rgba(0, 255, 102, 0.3);
+      border-radius: 5px;
+      padding: 0.45rem 0.5rem;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .select-palette option {
+      background: #07120a;
+      color: #ffffff;
+    }
+
+    /* Keyboard Shortcuts Footnote */
+    .shortcuts-footer {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      opacity: 0.75;
+      padding-top: 0.5rem;
+    }
+
+    .kbd-chip {
+      background: rgba(0, 255, 102, 0.08);
+      border: 1px solid rgba(0, 255, 102, 0.2);
+      border-radius: 3px;
+      padding: 0.1rem 0.35rem;
+      color: var(--text-main);
+    }
+
+    /* Toast Notification */
+    #toast-notification {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #07170e;
+      border: 1px solid var(--matrix-green);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 6px;
+      box-shadow: 0 0 20px rgba(0, 255, 102, 0.35);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    #toast-notification.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Modal for JSON import */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      background: #08120b;
+      border: 1px solid var(--matrix-green);
+      border-radius: 10px;
+      padding: 1.5rem;
+      box-shadow: 0 0 35px rgba(0, 255, 102, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    .modal-textarea {
+      width: 100%;
+      height: 180px;
+      background: #030704;
+      border: 1px solid rgba(0, 255, 102, 0.3);
+      border-radius: 6px;
+      color: var(--matrix-green);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 0.75rem;
+      outline: none;
+      resize: vertical;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Studio Header -->
+  <header class="studio-header">
+    <div class="brand-wrap">
+      <span class="prompt-symbol">&gt;_</span>
+      <span class="brand-title">matrixrain</span>
+      <span class="brand-tag">Logo Studio</span>
+    </div>
+
+    <nav class="header-links">
+      <a href="index.html" class="nav-btn" title="Back to Living Wallpaper">
+        <span>&larr; Web Wallpaper</span>
+      </a>
+      <a href="https://github.com/kushchou/matrixrain" target="_blank" rel="noopener" class="nav-btn">
+        <span>GitHub</span>
+      </a>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="studio-workspace">
+    <!-- Left Stage Viewport -->
+    <section class="stage-section amoled-mode" id="stage-viewport">
+      <!-- Toolbar -->
+      <div class="stage-toolbar">
+        <div class="stage-pill-group">
+          <button id="btn-toggle-mask" class="tool-btn active" title="Toggle 72dp Circular Adaptive Icon Crop [M]">
+            <span>⦿ Adaptive Mask (72dp)</span>
+          </button>
+          <button id="btn-toggle-scanlines" class="tool-btn" title="Toggle CRT Scanline Effect [S]">
+            <span>≡ CRT Scanlines</span>
+          </button>
+        </div>
+
+        <div class="stage-pill-group">
+          <button id="btn-mode-oled" class="tool-btn active" title="Pure OLED Black Background">
+            <span>AMOLED</span>
+          </button>
+          <button id="btn-mode-grid" class="tool-btn" title="Show Bounding Grid and Frame">
+            <span>Grid</span>
+          </button>
+          <button id="btn-glitch-frame" class="tool-btn" title="Glitch random characters once">
+            <span>🎲 Mutate</span>
+          </button>
+          <button id="btn-toggle-live" class="tool-btn" title="Play subtle live code flicker [Space]">
+            <span id="live-icon">▶ Live</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 512x512 Canvas Card -->
+      <div class="canvas-card" id="canvas-wrapper">
+        <canvas id="logo-canvas" width="512" height="512"></canvas>
+      </div>
+
+      <!-- Canvas Status Indicator -->
+      <div class="canvas-status-bar">
+        <div class="canvas-status-badge">
+          <span class="status-dot"></span>
+          <span>512 × 512 PX // RGB OLED MASTER</span>
+        </div>
+        <div>
+          <span id="glyph-counter">9 GLYPHS ACTIVE</span>
+        </div>
+      </div>
+
+      <!-- 1-Click Export Actions -->
+      <div class="export-card">
+        <div class="export-header">
+          <div class="export-title">
+            <span>&gt; Export &amp; Production Assets</span>
+          </div>
+          <label class="export-option-label" title="Render 72dp circular launcher mask directly onto exported image">
+            <input type="checkbox" id="chk-export-mask">
+            <span>Burn Adaptive Mask into PNG</span>
+          </label>
+        </div>
+
+        <div class="export-btn-grid">
+          <button id="btn-download-512" class="btn-export-primary" title="Export 512x512 icon PNG [E]">
+            <span>⬇ Download 512×512 Icon PNG</span>
+          </button>
+          <button id="btn-download-1024" class="btn-export-secondary" title="Export high-res 1024x1024 for Google Play Store">
+            <span>⬇ 1024×1024 Play Store</span>
+          </button>
+          <button id="btn-copy-image" class="btn-export-secondary" title="Copy raw PNG image data to clipboard">
+            <span>📋 Copy Image</span>
+          </button>
+          <button id="btn-copy-config" class="btn-export-secondary" title="Copy exact JSON config to clipboard">
+            <span>{ } Copy Config JSON</span>
+          </button>
+          <button id="btn-open-load-modal" class="btn-export-secondary" title="Import JSON config" style="grid-column: span 2;">
+            <span>📥 Load Config JSON</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar Controls -->
+    <aside class="controls-panel">
+      <!-- 1. Presets Button Bar -->
+      <div>
+        <div class="section-title">Presets</div>
+        <div class="preset-container">
+          <button class="preset-btn active" id="preset-1" data-preset="1" title="Hotkey [1]">
+            <div class="preset-name">
+              <span>Preset 1: NEO Triad</span>
+              <span class="preset-tag">3 COLS</span>
+            </div>
+            <div class="preset-desc">W 5 サ | N E O | 7 ヤ モ (Iconic Neo Gold Hero)</div>
+          </button>
+
+          <button class="preset-btn" id="preset-2" data-preset="2" title="Hotkey [2]">
+            <div class="preset-name">
+              <span>Preset 2: Quad Stagger</span>
+              <span class="preset-tag">4 COLS</span>
+            </div>
+            <div class="preset-desc">X 5 ク | N E O | 7 ヤ 0 | 1 モ ｽ (Multi-stream Stagger)</div>
+          </button>
+
+          <button class="preset-btn" id="preset-3" data-preset="3" title="Hotkey [3]">
+            <div class="preset-name">
+              <span>Preset 3: Lockscreen Capture</span>
+              <span class="preset-tag">5 COLS</span>
+            </div>
+            <div class="preset-desc">Dense 1:1 Matrix rain wallpaper slice with Katakana trails</div>
+          </button>
+
+          <button class="btn-export-secondary" id="btn-random-all" style="width: 100%; margin-top: 0.35rem;" title="Randomize all columns with authentic Katakana glyphs">
+            <span>🎲 Randomize All Streams</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Global Layout Controls -->
+      <div>
+        <div class="section-title">Layout &amp; Spacing</div>
+        <div class="control-group">
+          <!-- Column Count -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Number of Columns</span>
+              <span class="slider-value" id="val-col-count">3</span>
+            </div>
+            <div class="segmented-row" id="col-count-buttons">
+              <button class="segmented-btn" data-cols="2">2</button>
+              <button class="segmented-btn active" data-cols="3">3</button>
+              <button class="segmented-btn" data-cols="4">4</button>
+              <button class="segmented-btn" data-cols="5">5</button>
+              <button class="segmented-btn" data-cols="6">6</button>
+              <button class="segmented-btn" data-cols="7">7</button>
+            </div>
+          </div>
+
+          <!-- Font Size Slider -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Font Size / Scale</span>
+              <span class="slider-value" id="val-font-size">80 px</span>
+            </div>
+            <input type="range" id="input-font-size" min="40" max="140" step="1" value="80">
+          </div>
+
+          <!-- Column Spacing Slider -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Column Spacing</span>
+              <span class="slider-value" id="val-col-spacing">76 px</span>
+            </div>
+            <input type="range" id="input-col-spacing" min="20" max="130" step="1" value="76">
+          </div>
+
+          <!-- Row Spacing Slider -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Row Spacing / Pitch</span>
+              <span class="slider-value" id="val-row-spacing">86 px</span>
+            </div>
+            <input type="range" id="input-row-spacing" min="30" max="140" step="1" value="86">
+          </div>
+
+          <!-- Vertical Centering Offset -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Global Y Offset</span>
+              <span class="slider-value" id="val-offset-y">0 px</span>
+            </div>
+            <input type="range" id="input-offset-y" min="-120" max="120" step="1" value="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Glow & Aesthetics Sliders -->
+      <div>
+        <div class="section-title">Glow &amp; Phosphor Decay</div>
+        <div class="control-group">
+          <!-- Glow Radius -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Glow Radius (Android 16f shadow)</span>
+              <span class="slider-value" id="val-glow-radius">16 px</span>
+            </div>
+            <input type="range" id="input-glow-radius" min="4" max="25" step="1" value="16">
+          </div>
+
+          <!-- Glow Intensity -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Glow Alpha / Intensity</span>
+              <span class="slider-value" id="val-glow-intensity">1.00</span>
+            </div>
+            <input type="range" id="input-glow-intensity" min="0.2" max="2.0" step="0.05" value="1.0">
+          </div>
+
+          <!-- Trail Decay Rate -->
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Trail Decay (Head-to-Tail Fade)</span>
+              <span class="slider-value" id="val-trail-decay">0.65</span>
+            </div>
+            <input type="range" id="input-trail-decay" min="0.10" max="0.95" step="0.05" value="0.65">
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Per-Column Customizer -->
+      <div>
+        <div class="section-title">Per-Column Customizer</div>
+        <div class="columns-container" id="columns-editor-list">
+          <!-- Dynamically populated via JS -->
+        </div>
+      </div>
+
+      <!-- 5. Shortcuts Reference -->
+      <div class="shortcuts-footer">
+        <span>Shortcuts:</span>
+        <span class="kbd-chip">[1..3] Presets</span>
+        <span class="kbd-chip">[M] Mask</span>
+        <span class="kbd-chip">[S] Scanlines</span>
+        <span class="kbd-chip">[Space] Live</span>
+        <span class="kbd-chip">[E] Export</span>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast-notification">
+    <span>✔</span>
+    <span id="toast-message">Config Copied to Clipboard</span>
+  </div>
+
+  <!-- Modal for JSON Import -->
+  <div class="modal-backdrop" id="modal-import">
+    <div class="modal-box">
+      <div class="modal-title">
+        <span>Load Config JSON</span>
+        <button class="modal-close" id="modal-close-btn">&times;</button>
+      </div>
+      <p style="font-size: 0.78rem; color: var(--text-muted);">
+        Paste a previously exported Matrix Rain Logo Studio JSON configuration:
+      </p>
+      <textarea class="modal-textarea" id="modal-json-text" placeholder='{"settings": {"fontSize": 80, "columns": [...]}}'></textarea>
+      <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+        <button class="btn-export-secondary" id="modal-cancel-btn">Cancel</button>
+        <button class="btn-export-primary" id="modal-apply-btn" style="padding: 0.5rem 1rem;">Apply Config</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Matrix Rain Logo Studio — Faithful Implementation
+     * Directly integrates palettes and dual-pass rendering mechanics from:
+     *   - web/app.js
+     *   - app/src/main/java/app/matrixrain/RainRenderer.java
+     *   - app/src/main/java/app/matrixrain/RainPreferences.java
+     */
+
+    // Authentic Palettes matching RainPreferences.java and web/app.js
+    const PALETTES = {
+      classic: {
+        id: 'classic',
+        name: 'Classic Green Hero',
+        body: '#00FF00',
+        head: '#EEFFEE',
+        glow: '#00FF00',
+        bg: '#004400'
+      },
+      virus: {
+        id: 'virus',
+        name: 'Red Virus',
+        body: '#FF3344',
+        head: '#FFE8EC',
+        glow: '#FF0000',
+        bg: '#440008'
+      },
+      gold: {
+        id: 'gold',
+        name: 'Gold Neo',
+        body: '#FFD700',
+        head: '#FFF8E7',
+        glow: '#FFD700',
+        bg: '#443000'
+      },
+      cyan: {
+        id: 'cyan',
+        name: 'Trinity Cyan',
+        body: '#00E5FF',
+        head: '#EEFFFF',
+        glow: '#00E5FF',
+        bg: '#003344'
+      },
+      amber: {
+        id: 'amber',
+        name: 'Zion Amber',
+        body: '#FFB700',
+        head: '#FFFFEE',
+        glow: '#FFB700',
+        bg: '#442A00'
+      },
+      violet: {
+        id: 'violet',
+        name: 'Cyber Violet',
+        body: '#D500F9',
+        head: '#FAEEFF',
+        glow: '#D500F9',
+        bg: '#35003E'
+      },
+      monochrome: {
+        id: 'monochrome',
+        name: 'Monochrome Ghost',
+        body: '#E0E0E0',
+        head: '#FFFFFF',
+        glow: '#FFFFFF',
+        bg: '#333333'
+      }
+    };
+
+    // Authentic Katakana (0xFF66 to 0xFF9D), Digits, and Matrix Symbols
+    const KATAKANA_GLYPHS = [];
+    for (let code = 0xFF66; code <= 0xFF9D; code++) {
+      KATAKANA_GLYPHS.push(String.fromCharCode(code));
+    }
+    const DIGIT_GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const MATRIX_SYMBOLS = [':', '+', '-', '=', '*', '<', '>', '[', ']', '{', '}', '|', '~', '_', 'Z', 'X'];
+
+    function getRandomMatrixChar() {
+      const r = Math.random() * 100;
+      if (r < 60) return KATAKANA_GLYPHS[Math.floor(Math.random() * KATAKANA_GLYPHS.length)];
+      if (r < 85) return DIGIT_GLYPHS[Math.floor(Math.random() * DIGIT_GLYPHS.length)];
+      return MATRIX_SYMBOLS[Math.floor(Math.random() * MATRIX_SYMBOLS.length)];
+    }
+
+    // Default Presets as required
+    const PRESETS = {
+      1: {
+        name: "Preset 1: NEO Triad",
+        fontSize: 80,
+        colSpacing: 76,
+        rowSpacing: 86,
+        offsetY: 0,
+        glowRadius: 16,
+        glowIntensity: 1.0,
+        trailDecay: 0.65,
+        columns: [
+          { text: "W 5 サ", palette: "classic", offset: -22, headPos: "bottom" },
+          { text: "N E O", palette: "gold", offset: 10, headPos: "bottom" },
+          { text: "7 ヤ モ", palette: "classic", offset: -14, headPos: "bottom" }
+        ]
+      },
+      2: {
+        name: "Preset 2: Quad Stagger",
+        fontSize: 66,
+        colSpacing: 62,
+        rowSpacing: 72,
+        offsetY: 0,
+        glowRadius: 16,
+        glowIntensity: 1.1,
+        trailDecay: 0.60,
+        columns: [
+          { text: "X 5 ク", palette: "classic", offset: -28, headPos: "bottom" },
+          { text: "N E O", palette: "gold", offset: 16, headPos: "bottom" },
+          { text: "7 ヤ 0", palette: "virus", offset: -12, headPos: "bottom" },
+          { text: "1 モ ｽ", palette: "classic", offset: 32, headPos: "bottom" }
+        ]
+      },
+      3: {
+        name: "Preset 3: Lockscreen Capture",
+        fontSize: 50,
+        colSpacing: 48,
+        rowSpacing: 54,
+        offsetY: 0,
+        glowRadius: 14,
+        glowIntensity: 1.0,
+        trailDecay: 0.70,
+        columns: [
+          { text: "ﾊ 0 ｴ ｳ 6", palette: "classic", offset: -42, headPos: "bottom" },
+          { text: "H A C K", palette: "cyan", offset: 16, headPos: "bottom" },
+          { text: "9 ﾂ 8 ﾋ ﾓ", palette: "classic", offset: -8, headPos: "bottom" },
+          { text: "V I R U S", palette: "virus", offset: 36, headPos: "bottom" },
+          { text: "2 ｶ 7 ｱ 5", palette: "gold", offset: -24, headPos: "bottom" }
+        ]
+      }
+    };
+
+    // Application State
+    const state = {
+      fontSize: 80,
+      colSpacing: 76,
+      rowSpacing: 86,
+      offsetY: 0,
+      glowRadius: 16,
+      glowIntensity: 1.0,
+      trailDecay: 0.65,
+      columns: JSON.parse(JSON.stringify(PRESETS[1].columns)),
+      showMask: true,
+      scanlines: false,
+      amoledMode: true,
+      liveGlitch: false,
+      activePreset: 1
+    };
+
+    // DOM References
+    const canvas = document.getElementById('logo-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageViewport = document.getElementById('stage-viewport');
+    const columnsEditorList = document.getElementById('columns-editor-list');
+    const glyphCounter = document.getElementById('glyph-counter');
+    const chkExportMask = document.getElementById('chk-export-mask');
+
+    // Controls
+    const inputFontSize = document.getElementById('input-font-size');
+    const valFontSize = document.getElementById('val-font-size');
+    const inputColSpacing = document.getElementById('input-col-spacing');
+    const valColSpacing = document.getElementById('val-col-spacing');
+    const inputRowSpacing = document.getElementById('input-row-spacing');
+    const valRowSpacing = document.getElementById('val-row-spacing');
+    const inputOffsetY = document.getElementById('input-offset-y');
+    const valOffsetY = document.getElementById('val-offset-y');
+    const inputGlowRadius = document.getElementById('input-glow-radius');
+    const valGlowRadius = document.getElementById('val-glow-radius');
+    const inputGlowIntensity = document.getElementById('input-glow-intensity');
+    const valGlowIntensity = document.getElementById('val-glow-intensity');
+    const inputTrailDecay = document.getElementById('input-trail-decay');
+    const valTrailDecay = document.getElementById('val-trail-decay');
+
+    // Toolbar buttons
+    const btnToggleMask = document.getElementById('btn-toggle-mask');
+    const btnToggleScanlines = document.getElementById('btn-toggle-scanlines');
+    const btnModeOled = document.getElementById('btn-mode-oled');
+    const btnModeGrid = document.getElementById('btn-mode-grid');
+    const btnGlitchFrame = document.getElementById('btn-glitch-frame');
+    const btnToggleLive = document.getElementById('btn-toggle-live');
+    const liveIcon = document.getElementById('live-icon');
+
+    // Parse Column Text into individual glyph items
+    function parseColumnChars(text) {
+      if (!text) return [];
+      if (text.includes(' ')) {
+        return text.trim().split(/\s+/);
+      }
+      return Array.from(text);
+    }
+
+    // Render Canvas Routine
+    function render(targetCtx = ctx, targetWidth = 512, targetHeight = 512, exportMode = false) {
+      const scale = targetWidth / 512;
+
+      // 1. Fill Pure OLED Black Background (#000000)
+      targetCtx.save();
+      targetCtx.fillStyle = '#000000';
+      targetCtx.fillRect(0, 0, targetWidth, targetHeight);
+      targetCtx.restore();
+
+      const numCols = state.columns.length;
+      const totalColWidth = (numCols - 1) * (state.colSpacing * scale);
+      const startX = (targetWidth - totalColWidth) / 2;
+      const centerY = (targetHeight / 2) + (state.offsetY * scale);
+
+      const fontPx = Math.round(state.fontSize * scale);
+      targetCtx.font = `${fontPx}px "Share Tech Mono", "Consolas", "Monaco", monospace`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+
+      let totalGlyphs = 0;
+
+      // 2. Render Columns
+      state.columns.forEach((col, colIdx) => {
+        const chars = parseColumnChars(col.text);
+        totalGlyphs += chars.length;
+        if (chars.length === 0) return;
+
+        const colX = startX + colIdx * (state.colSpacing * scale);
+        const palette = PALETTES[col.palette] || PALETTES.classic;
+        const totalHeight = (chars.length - 1) * (state.rowSpacing * scale);
+        const startY = centerY - (totalHeight / 2) + (col.offset * scale);
+
+        chars.forEach((ch, charIdx) => {
+          const charY = startY + charIdx * (state.rowSpacing * scale);
+
+          // Determine if this character is a glowing head
+          let isHead = false;
+          let alpha = 1.0;
+
+          if (col.headPos === 'bottom') {
+            if (charIdx === chars.length - 1) {
+              isHead = true;
+            } else {
+              const distFromHead = (chars.length - 1) - charIdx;
+              alpha = Math.max(0.12, Math.pow(state.trailDecay, distFromHead));
+            }
+          } else if (col.headPos === 'top') {
+            if (charIdx === 0) {
+              isHead = true;
+            } else {
+              alpha = Math.max(0.12, Math.pow(state.trailDecay, charIdx));
+            }
+          } else if (col.headPos === 'all') {
+            isHead = true;
+          } else if (col.headPos === 'none') {
+            isHead = false;
+            alpha = 0.85;
+          }
+
+          // Authentic dual-pass head render matching Android RainRenderer.java
+          if (isHead) {
+            // Pass 1: Radiant bloom glow aura (paint.setShadowLayer(16f))
+            targetCtx.save();
+            const glowR = state.glowRadius * scale;
+            targetCtx.shadowColor = palette.glow;
+            targetCtx.shadowBlur = glowR;
+            targetCtx.fillStyle = palette.glow;
+            targetCtx.globalAlpha = Math.min(1.0, 0.9 * state.glowIntensity);
+            targetCtx.fillText(ch, colX, charY);
+
+            // Secondary bloom pass if intensity > 1.2
+            if (state.glowIntensity > 1.2) {
+              targetCtx.shadowBlur = glowR * 1.4;
+              targetCtx.globalAlpha = 0.45 * (state.glowIntensity - 1.0);
+              targetCtx.fillText(ch, colX, charY);
+            }
+            targetCtx.restore();
+
+            // Pass 2: Sharp brilliant core foreground pass
+            targetCtx.save();
+            targetCtx.shadowBlur = 0;
+            targetCtx.fillStyle = palette.head;
+            targetCtx.globalAlpha = 1.0;
+            targetCtx.fillText(ch, colX, charY);
+            targetCtx.restore();
+          } else {
+            // Body / Trailing glyph with subtle phosphor decay
+            targetCtx.save();
+            if (state.glowRadius > 8 && alpha > 0.4) {
+              targetCtx.shadowColor = palette.body;
+              targetCtx.shadowBlur = Math.max(2, (state.glowRadius * 0.35) * scale);
+            } else {
+              targetCtx.shadowBlur = 0;
+            }
+            targetCtx.fillStyle = palette.body;
+            targetCtx.globalAlpha = alpha;
+            targetCtx.fillText(ch, colX, charY);
+            targetCtx.restore();
+          }
+        });
+      });
+
+      // 3. CRT Scanlines (if active)
+      if (state.scanlines) {
+        targetCtx.save();
+        targetCtx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+        const step = Math.max(3, 4 * scale);
+        for (let y = 0; y < targetHeight; y += step) {
+          targetCtx.fillRect(0, y, targetWidth, 1.5 * scale);
+        }
+        targetCtx.restore();
+      }
+
+      // 4. Android Adaptive Icon 72dp Circular Overlay
+      // In editor: shown if state.showMask is true
+      // In export: shown only if chkExportMask.checked is true
+      const shouldDrawMask = exportMode ? (chkExportMask && chkExportMask.checked) : state.showMask;
+      if (shouldDrawMask) {
+        renderAdaptiveMask(targetCtx, targetWidth, targetHeight, scale, exportMode);
+      }
+
+      glyphCounter.textContent = `${totalGlyphs} GLYPHS ACTIVE`;
+    }
+
+    // Android Adaptive Icon Safe-Zone Overlay
+    function renderAdaptiveMask(ctx, w, h, scale, isExport = false) {
+      const cx = w / 2;
+      const cy = h / 2;
+
+      // 72dp diameter out of 108dp canvas = (72 / 108) * 512 = 341.33px diameter, radius = 170.67px
+      const maskRadius = 170.67 * scale;
+      // 66dp inner safe zone = (66 / 108) * 512 = 312.89px diameter, radius = 156.44px
+      const safeRadius = 156.44 * scale;
+
+      ctx.save();
+
+      // Semi-transparent dark vignette outside 72dp circle
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.arc(cx, cy, maskRadius, 0, Math.PI * 2, true);
+      ctx.fill();
+
+      // 72dp circular outline (standard Android circular crop line)
+      ctx.strokeStyle = '#00ff66';
+      ctx.lineWidth = 1.5 * scale;
+      ctx.setLineDash([6 * scale, 4 * scale]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, maskRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 66dp inner safe margin
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.45)';
+      ctx.lineWidth = 1.0 * scale;
+      ctx.setLineDash([3 * scale, 3 * scale]);
+      ctx.beginPath();
+      ctx.arc(cx, cy, safeRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Center crosshair (omit in burned export for clean production mockup)
+      if (!isExport) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1.0 * scale;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(cx - 12 * scale, cy); ctx.lineTo(cx + 12 * scale, cy);
+        ctx.moveTo(cx, cy - 12 * scale); ctx.lineTo(cx, cy + 12 * scale);
+        ctx.stroke();
+
+        // Watermark label
+        ctx.font = `${Math.round(11 * scale)}px "Share Tech Mono", monospace`;
+        ctx.fillStyle = '#00ff66';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('72dp CIRCULAR LAUNCHER MASK', cx, h - 38 * scale);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.fillText('Safe Zone: 66dp inner ring', cx, h - 22 * scale);
+      }
+
+      ctx.restore();
+    }
+
+    // Build the Per-Column Customizer UI
+    function buildColumnsEditor() {
+      columnsEditorList.innerHTML = '';
+
+      state.columns.forEach((col, idx) => {
+        const card = document.createElement('div');
+        card.className = 'column-card';
+
+        const palette = PALETTES[col.palette] || PALETTES.classic;
+
+        card.innerHTML = `
+          <div class="column-card-header">
+            <span class="column-title">
+              <span class="col-dot" style="background-color: ${palette.body}; box-shadow: 0 0 6px ${palette.body};"></span>
+              Column ${idx + 1}
+            </span>
+            <div class="col-quick-actions">
+              <button class="mini-icon-btn btn-randomize-col" data-idx="${idx}" title="Randomize Katakana for this column">🎲 Random</button>
+            </div>
+          </div>
+
+          <div class="column-input-row">
+            <input type="text" class="matrix-input col-text-input" data-idx="${idx}" placeholder="NEO or W 5 サ" title="Column characters">
+            <select class="select-palette col-palette-select" data-idx="${idx}">
+              ${Object.values(PALETTES).map(p => `
+                <option value="${p.id}" ${p.id === col.palette ? 'selected' : ''}>${p.name}</option>
+              `).join('')}
+            </select>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Vertical Stagger Offset</span>
+              <span class="slider-value col-offset-val">${col.offset} px</span>
+            </div>
+            <input type="range" class="col-offset-slider" data-idx="${idx}" min="-180" max="180" step="2" value="${col.offset}">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="slider-label">Glowing Head Position</span>
+            </div>
+            <select class="select-palette col-head-select" data-idx="${idx}">
+              <option value="bottom" ${col.headPos === 'bottom' ? 'selected' : ''}>Bottom (Standard Rain Lead)</option>
+              <option value="top" ${col.headPos === 'top' ? 'selected' : ''}>Top Glyph</option>
+              <option value="all" ${col.headPos === 'all' ? 'selected' : ''}>All Glyphs Glowing Hero</option>
+              <option value="none" ${col.headPos === 'none' ? 'selected' : ''}>None (Uniform Trail)</option>
+            </select>
+          </div>
+        `;
+
+        card.querySelector('.col-text-input').value = col.text;
+        columnsEditorList.appendChild(card);
+      });
+
+      // Bind events for dynamic column controls
+      columnsEditorList.querySelectorAll('.col-text-input').forEach(input => {
+        input.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          state.columns[idx].text = e.target.value;
+          render();
+        });
+      });
+
+      columnsEditorList.querySelectorAll('.col-palette-select').forEach(select => {
+        select.addEventListener('change', (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          state.columns[idx].palette = e.target.value;
+          buildColumnsEditor();
+          render();
+        });
+      });
+
+      columnsEditorList.querySelectorAll('.col-offset-slider').forEach(slider => {
+        slider.addEventListener('input', (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          const val = parseInt(e.target.value, 10);
+          state.columns[idx].offset = val;
+          e.target.closest('.slider-row').querySelector('.col-offset-val').textContent = `${val} px`;
+          render();
+        });
+      });
+
+      columnsEditorList.querySelectorAll('.col-head-select').forEach(select => {
+        select.addEventListener('change', (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          state.columns[idx].headPos = e.target.value;
+          render();
+        });
+      });
+
+      columnsEditorList.querySelectorAll('.btn-randomize-col').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.target.dataset.idx, 10);
+          const count = Math.floor(Math.random() * 3) + 3; // 3 to 5 chars
+          const chars = [];
+          for (let i = 0; i < count; i++) {
+            chars.push(getRandomMatrixChar());
+          }
+          state.columns[idx].text = chars.join(' ');
+          buildColumnsEditor();
+          render();
+        });
+      });
+    }
+
+    // Set Column Count (2 to 7)
+    function setColumnCount(count) {
+      count = Math.max(2, Math.min(7, count));
+      const current = state.columns.length;
+
+      if (count > current) {
+        for (let i = current; i < count; i++) {
+          const sampleChars = [getRandomMatrixChar(), getRandomMatrixChar(), getRandomMatrixChar()].join(' ');
+          state.columns.push({
+            text: sampleChars,
+            palette: 'classic',
+            offset: (i % 2 === 0 ? -15 : 20),
+            headPos: 'bottom'
+          });
+        }
+      } else if (count < current) {
+        state.columns = state.columns.slice(0, count);
+      }
+
+      document.getElementById('val-col-count').textContent = count;
+      document.querySelectorAll('#col-count-buttons .segmented-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.cols, 10) === count);
+      });
+
+      buildColumnsEditor();
+      render();
+    }
+
+    // Apply Preset by ID
+    function applyPreset(id) {
+      const preset = PRESETS[id];
+      if (!preset) return;
+
+      state.activePreset = id;
+      state.fontSize = preset.fontSize;
+      state.colSpacing = preset.colSpacing;
+      state.rowSpacing = preset.rowSpacing;
+      state.offsetY = preset.offsetY;
+      state.glowRadius = preset.glowRadius;
+      state.glowIntensity = preset.glowIntensity;
+      state.trailDecay = preset.trailDecay;
+      state.columns = JSON.parse(JSON.stringify(preset.columns));
+
+      // Update UI Inputs
+      inputFontSize.value = state.fontSize;
+      valFontSize.textContent = `${state.fontSize} px`;
+
+      inputColSpacing.value = state.colSpacing;
+      valColSpacing.textContent = `${state.colSpacing} px`;
+
+      inputRowSpacing.value = state.rowSpacing;
+      valRowSpacing.textContent = `${state.rowSpacing} px`;
+
+      inputOffsetY.value = state.offsetY;
+      valOffsetY.textContent = `${state.offsetY} px`;
+
+      inputGlowRadius.value = state.glowRadius;
+      valGlowRadius.textContent = `${state.glowRadius} px`;
+
+      inputGlowIntensity.value = state.glowIntensity;
+      valGlowIntensity.textContent = state.glowIntensity.toFixed(2);
+
+      inputTrailDecay.value = state.trailDecay;
+      valTrailDecay.textContent = state.trailDecay.toFixed(2);
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.preset, 10) === id);
+      });
+
+      document.getElementById('val-col-count').textContent = state.columns.length;
+      document.querySelectorAll('#col-count-buttons .segmented-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.cols, 10) === state.columns.length);
+      });
+
+      buildColumnsEditor();
+      render();
+      showToast(`Applied ${preset.name}`);
+    }
+
+    // Randomize all columns with Katakana
+    function randomizeAllColumns() {
+      state.columns.forEach((col, idx) => {
+        const count = Math.floor(Math.random() * 3) + 3;
+        const chars = [];
+        for (let i = 0; i < count; i++) {
+          chars.push(getRandomMatrixChar());
+        }
+        col.text = chars.join(' ');
+        col.offset = Math.floor(Math.random() * 70) - 35;
+      });
+      buildColumnsEditor();
+      render();
+      showToast("Randomized all streams");
+    }
+
+    // Toast Notification System
+    let toastTimeout = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.add('show');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2600);
+    }
+
+    // Export Master Icon PNG
+    function downloadIconPNG(size = 512) {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = size;
+      offscreen.height = size;
+      const offCtx = offscreen.getContext('2d');
+
+      render(offCtx, size, size, true);
+
+      offscreen.toBlob((blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const maskTag = (chkExportMask && chkExportMask.checked) ? "-masked" : "";
+        a.download = `matrixrain-icon-${size}x${size}${maskTag}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${size}×${size} Icon PNG`);
+      }, 'image/png');
+    }
+
+    // Copy PNG Image directly to Clipboard
+    function copyImageToClipboard() {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = 512;
+      offscreen.height = 512;
+      const offCtx = offscreen.getContext('2d');
+
+      render(offCtx, 512, 512, true);
+
+      offscreen.toBlob((blob) => {
+        if (!navigator.clipboard || !window.ClipboardItem) {
+          showToast("Clipboard image writing not supported by browser");
+          return;
+        }
+        navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': blob })
+        ]).then(() => {
+          showToast("Image copied to clipboard!");
+        }).catch(() => {
+          showToast("Failed to copy image to clipboard");
+        });
+      }, 'image/png');
+    }
+
+    // Copy JSON Config to Clipboard
+    function copyConfigJSON() {
+      const exportData = {
+        app: "matrixrain",
+        version: "1.0",
+        timestamp: new Date().toISOString(),
+        settings: {
+          fontSize: state.fontSize,
+          colSpacing: state.colSpacing,
+          rowSpacing: state.rowSpacing,
+          offsetY: state.offsetY,
+          glowRadius: state.glowRadius,
+          glowIntensity: state.glowIntensity,
+          trailDecay: state.trailDecay,
+          scanlines: state.scanlines,
+          columns: state.columns
+        }
+      };
+
+      const jsonStr = JSON.stringify(exportData, null, 2);
+      navigator.clipboard.writeText(jsonStr).then(() => {
+        showToast("Config JSON copied to clipboard!");
+      }).catch(() => {
+        showToast("Failed to write to clipboard");
+      });
+    }
+
+    // Mutate / Glitch random characters
+    function glitchFrame() {
+      state.columns.forEach(col => {
+        const chars = parseColumnChars(col.text);
+        if (chars.length > 0 && Math.random() < 0.6) {
+          const randIdx = Math.floor(Math.random() * chars.length);
+          chars[randIdx] = getRandomMatrixChar();
+          col.text = chars.join(' ');
+        }
+      });
+      buildColumnsEditor();
+      render();
+    }
+
+    // Live Glitch Animation Loop
+    let liveAnimId = null;
+    let lastGlitchTime = 0;
+    function liveLoop(timestamp) {
+      if (!state.liveGlitch) return;
+
+      if (timestamp - lastGlitchTime > 180) { // subtle glitch every 180ms
+        lastGlitchTime = timestamp;
+        if (Math.random() < 0.45 && state.columns.length > 0) {
+          const col = state.columns[Math.floor(Math.random() * state.columns.length)];
+          const chars = parseColumnChars(col.text);
+          if (chars.length > 0) {
+            const pick = Math.floor(Math.random() * chars.length);
+            chars[pick] = getRandomMatrixChar();
+            col.text = chars.join(' ');
+            render();
+          }
+        }
+      }
+
+      liveAnimId = requestAnimationFrame(liveLoop);
+    }
+
+    function toggleLiveGlitch() {
+      state.liveGlitch = !state.liveGlitch;
+      btnToggleLive.classList.toggle('active', state.liveGlitch);
+      liveIcon.textContent = state.liveGlitch ? '⏸ Freeze' : '▶ Live';
+      if (state.liveGlitch) {
+        lastGlitchTime = performance.now();
+        liveAnimId = requestAnimationFrame(liveLoop);
+        showToast("Live code drift enabled");
+      } else {
+        if (liveAnimId) cancelAnimationFrame(liveAnimId);
+        buildColumnsEditor();
+        showToast("Canvas frame frozen");
+      }
+    }
+
+    // Wire Up Listeners
+    function setupEventListeners() {
+      // Sliders
+      inputFontSize.addEventListener('input', (e) => {
+        state.fontSize = parseInt(e.target.value, 10);
+        valFontSize.textContent = `${state.fontSize} px`;
+        render();
+      });
+
+      inputColSpacing.addEventListener('input', (e) => {
+        state.colSpacing = parseInt(e.target.value, 10);
+        valColSpacing.textContent = `${state.colSpacing} px`;
+        render();
+      });
+
+      inputRowSpacing.addEventListener('input', (e) => {
+        state.rowSpacing = parseInt(e.target.value, 10);
+        valRowSpacing.textContent = `${state.rowSpacing} px`;
+        render();
+      });
+
+      inputOffsetY.addEventListener('input', (e) => {
+        state.offsetY = parseInt(e.target.value, 10);
+        valOffsetY.textContent = `${state.offsetY} px`;
+        render();
+      });
+
+      inputGlowRadius.addEventListener('input', (e) => {
+        state.glowRadius = parseInt(e.target.value, 10);
+        valGlowRadius.textContent = `${state.glowRadius} px`;
+        render();
+      });
+
+      inputGlowIntensity.addEventListener('input', (e) => {
+        state.glowIntensity = parseFloat(e.target.value);
+        valGlowIntensity.textContent = state.glowIntensity.toFixed(2);
+        render();
+      });
+
+      inputTrailDecay.addEventListener('input', (e) => {
+        state.trailDecay = parseFloat(e.target.value);
+        valTrailDecay.textContent = state.trailDecay.toFixed(2);
+        render();
+      });
+
+      // Segmented Column Count Buttons
+      document.querySelectorAll('#col-count-buttons .segmented-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const cols = parseInt(e.target.dataset.cols, 10);
+          setColumnCount(cols);
+        });
+      });
+
+      // Presets Buttons
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = parseInt(btn.dataset.preset, 10);
+          applyPreset(id);
+        });
+      });
+
+      document.getElementById('btn-random-all').addEventListener('click', randomizeAllColumns);
+
+      // Tool buttons
+      btnToggleMask.addEventListener('click', () => {
+        state.showMask = !state.showMask;
+        btnToggleMask.classList.toggle('active', state.showMask);
+        render();
+      });
+
+      btnToggleScanlines.addEventListener('click', () => {
+        state.scanlines = !state.scanlines;
+        btnToggleScanlines.classList.toggle('active', state.scanlines);
+        render();
+      });
+
+      btnModeOled.addEventListener('click', () => {
+        state.amoledMode = true;
+        btnModeOled.classList.add('active');
+        btnModeGrid.classList.remove('active');
+        stageViewport.classList.add('amoled-mode');
+        stageViewport.classList.remove('grid-mode');
+      });
+
+      btnModeGrid.addEventListener('click', () => {
+        state.amoledMode = false;
+        btnModeGrid.classList.add('active');
+        btnModeOled.classList.remove('active');
+        stageViewport.classList.remove('amoled-mode');
+        stageViewport.classList.add('grid-mode');
+      });
+
+      btnGlitchFrame.addEventListener('click', glitchFrame);
+      btnToggleLive.addEventListener('click', toggleLiveGlitch);
+
+      // Export Buttons
+      document.getElementById('btn-download-512').addEventListener('click', () => downloadIconPNG(512));
+      document.getElementById('btn-download-1024').addEventListener('click', () => downloadIconPNG(1024));
+      document.getElementById('btn-copy-image').addEventListener('click', copyImageToClipboard);
+      document.getElementById('btn-copy-config').addEventListener('click', copyConfigJSON);
+
+      // Import Modal
+      const modal = document.getElementById('modal-import');
+      const modalJsonText = document.getElementById('modal-json-text');
+      document.getElementById('btn-open-load-modal').addEventListener('click', () => {
+        modalJsonText.value = '';
+        modal.classList.add('open');
+      });
+      document.getElementById('modal-close-btn').addEventListener('click', () => modal.classList.remove('open'));
+      document.getElementById('modal-cancel-btn').addEventListener('click', () => modal.classList.remove('open'));
+
+      document.getElementById('modal-apply-btn').addEventListener('click', () => {
+        try {
+          const raw = modalJsonText.value.trim();
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const s = parsed.settings || parsed;
+
+          if (s.fontSize) state.fontSize = s.fontSize;
+          if (s.colSpacing) state.colSpacing = s.colSpacing;
+          if (s.rowSpacing) state.rowSpacing = s.rowSpacing;
+          if (typeof s.offsetY === 'number') state.offsetY = s.offsetY;
+          if (s.glowRadius) state.glowRadius = s.glowRadius;
+          if (s.glowIntensity) state.glowIntensity = s.glowIntensity;
+          if (s.trailDecay) state.trailDecay = s.trailDecay;
+          if (typeof s.scanlines === 'boolean') {
+            state.scanlines = s.scanlines;
+            btnToggleScanlines.classList.toggle('active', state.scanlines);
+          }
+          if (Array.isArray(s.columns)) state.columns = s.columns;
+
+          // Sync UI
+          inputFontSize.value = state.fontSize;
+          valFontSize.textContent = `${state.fontSize} px`;
+          inputColSpacing.value = state.colSpacing;
+          valColSpacing.textContent = `${state.colSpacing} px`;
+          inputRowSpacing.value = state.rowSpacing;
+          valRowSpacing.textContent = `${state.rowSpacing} px`;
+          inputOffsetY.value = state.offsetY;
+          valOffsetY.textContent = `${state.offsetY} px`;
+          inputGlowRadius.value = state.glowRadius;
+          valGlowRadius.textContent = `${state.glowRadius} px`;
+          inputGlowIntensity.value = state.glowIntensity;
+          valGlowIntensity.textContent = state.glowIntensity.toFixed(2);
+          inputTrailDecay.value = state.trailDecay;
+          valTrailDecay.textContent = state.trailDecay.toFixed(2);
+
+          document.getElementById('val-col-count').textContent = state.columns.length;
+          document.querySelectorAll('#col-count-buttons .segmented-btn').forEach(btn => {
+            btn.classList.toggle('active', parseInt(btn.dataset.cols, 10) === state.columns.length);
+          });
+
+          buildColumnsEditor();
+          render();
+          modal.classList.remove('open');
+          showToast("Custom configuration loaded successfully!");
+        } catch (err) {
+          showToast("Invalid JSON format. Please verify syntax.");
+        }
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+          return;
+        }
+        if (e.key === '1') applyPreset(1);
+        else if (e.key === '2') applyPreset(2);
+        else if (e.key === '3') applyPreset(3);
+        else if (e.key === 'm' || e.key === 'M') {
+          state.showMask = !state.showMask;
+          btnToggleMask.classList.toggle('active', state.showMask);
+          render();
+        } else if (e.key === 's' || e.key === 'S') {
+          state.scanlines = !state.scanlines;
+          btnToggleScanlines.classList.toggle('active', state.scanlines);
+          render();
+        } else if (e.key === ' ' || e.code === 'Space') {
+          e.preventDefault();
+          toggleLiveGlitch();
+        } else if (e.key === 'e' || e.key === 'E') {
+          downloadIconPNG(512);
+        }
+      });
+    }
+
+    // Initialization
+    function init() {
+      buildColumnsEditor();
+      setupEventListeners();
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          render();
+        });
+      } else {
+        render();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
