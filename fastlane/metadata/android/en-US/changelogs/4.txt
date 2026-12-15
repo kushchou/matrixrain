@@ -1,0 +1,3 @@
+- Smoother fixed-timestep rain animation with an exponential speed curve
+- Live rain preview and real-time speed/size readouts in Settings
+- Cleaned up outdated store screenshots

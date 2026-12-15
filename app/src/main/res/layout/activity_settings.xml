@@ -479,7 +479,7 @@
                 android:id="@+id/text_footer_credits"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="// SUBSTRATA LABS • v1.0.2"
+                android:text="// SUBSTRATA LABS • v1.0.3"
                 android:textColor="#80FFFFFF"
                 android:textSize="12sp"
                 android:fontFamily="@font/share_tech_mono" />
