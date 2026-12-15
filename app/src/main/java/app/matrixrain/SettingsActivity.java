@@ -1,12 +1,19 @@
 package app.matrixrain;
 
+import android.annotation.SuppressLint;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
 import android.preference.PreferenceManager;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -21,10 +28,15 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
+import java.util.Locale;
+
 public class SettingsActivity extends AppCompatActivity {
 
     private SeekBar seekDensity, seekSpeed;
     private SwitchCompat switchVirus, switchGold, switchMessages, switchDepth, switchGlitch, switchTouch;
+    private MatrixRainView previewRain;
+    private FrameLayout previewFrame;
+    private TextView previewSpeedBadge, valueDensity, valueSpeed, powerSaveHint;
     private String selectedTheme = RainPreferences.DEFAULT_THEME;
 
     private static class ThemeDotView {
@@ -60,16 +72,40 @@ public class SettingsActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_settings);
 
-        // Apply safe status bar and navigation bar insets to content container
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settings_content_container), (view, insets) -> {
+        // Apply safe status bar and navigation bar insets across pinned header and scrollable content
+        View headerContainer = findViewById(R.id.settings_header_container);
+        View contentContainer = findViewById(R.id.settings_content_container);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root_settings), (view, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             float density = getResources().getDisplayMetrics().density;
             int horizontalPadding = (int) (24 * density);
-            int topPadding = systemBars.top + (int) (16 * density);
-            int bottomPadding = systemBars.bottom + (int) (24 * density);
-            view.setPadding(systemBars.left + horizontalPadding, topPadding, systemBars.right + horizontalPadding, bottomPadding);
+            if (headerContainer != null) {
+                headerContainer.setPadding(
+                        systemBars.left + horizontalPadding,
+                        systemBars.top + (int) (16 * density),
+                        systemBars.right + horizontalPadding,
+                        (int) (12 * density));
+            }
+            if (contentContainer != null) {
+                contentContainer.setPadding(
+                        systemBars.left + horizontalPadding,
+                        (int) (12 * density),
+                        systemBars.right + horizontalPadding,
+                        systemBars.bottom + (int) (24 * density));
+            }
             return insets;
         });
+
+        previewFrame = findViewById(R.id.settings_preview_frame);
+        previewRain = findViewById(R.id.settings_preview_rain);
+        previewSpeedBadge = findViewById(R.id.preview_speed_badge);
+        valueDensity = findViewById(R.id.value_density);
+        valueSpeed = findViewById(R.id.value_speed);
+        powerSaveHint = findViewById(R.id.text_power_save_hint);
+
+        if (previewRain != null) {
+            previewRain.setPreviewScale(0.7f);
+        }
 
         seekDensity = findViewById(R.id.seekbar_density);
         seekSpeed = findViewById(R.id.seekbar_speed);
@@ -85,22 +121,24 @@ public class SettingsActivity extends AppCompatActivity {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         int savedDensityProgress = prefs.getInt(RainPreferences.KEY_DENSITY, RainPreferences.DEFAULT_DENSITY_PROGRESS);
         seekDensity.setProgress(savedDensityProgress);
+        updateDensityLabel(savedDensityProgress);
 
         int savedSpeedProgress = prefs.getInt(RainPreferences.KEY_SPEED, RainPreferences.DEFAULT_SPEED_PROGRESS);
         seekSpeed.setProgress(savedSpeedProgress);
+        updateSpeedLabel(savedSpeedProgress);
 
-        switchVirus.setChecked(prefs.getBoolean(RainPreferences.KEY_VIRUS, true));
-        switchGold.setChecked(prefs.getBoolean(RainPreferences.KEY_GOLD, true));
-        switchMessages.setChecked(prefs.getBoolean(RainPreferences.KEY_MESSAGES, true));
-        switchDepth.setChecked(prefs.getBoolean(RainPreferences.KEY_DEPTH, true));
-        switchGlitch.setChecked(prefs.getBoolean(RainPreferences.KEY_GLITCH, true));
-        switchTouch.setChecked(prefs.getBoolean(RainPreferences.KEY_TOUCH, true));
+        attachScrollSafeSliderTouch(seekDensity);
+        attachScrollSafeSliderTouch(seekSpeed);
 
-        // Live change listeners for SeekBars to persist while dragging
+        // Live change listeners for SeekBars to persist and update preview while dragging
         seekDensity.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {
+                    updateDensityLabel(progress);
+                    if (previewRain != null) {
+                        previewRain.setDensityProgress(progress);
+                    }
                     prefs.edit().putInt(RainPreferences.KEY_DENSITY, progress).apply();
                 }
             }
@@ -111,7 +149,12 @@ public class SettingsActivity extends AppCompatActivity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                prefs.edit().putInt(RainPreferences.KEY_DENSITY, seekBar.getProgress()).apply();
+                int progress = seekBar.getProgress();
+                updateDensityLabel(progress);
+                if (previewRain != null) {
+                    previewRain.setDensityProgress(progress);
+                }
+                prefs.edit().putInt(RainPreferences.KEY_DENSITY, progress).apply();
             }
         });
 
@@ -119,6 +162,10 @@ public class SettingsActivity extends AppCompatActivity {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {
+                    updateSpeedLabel(progress);
+                    if (previewRain != null) {
+                        previewRain.setSpeedProgress(progress);
+                    }
                     prefs.edit().putInt(RainPreferences.KEY_SPEED, progress).apply();
                 }
             }
@@ -129,23 +176,22 @@ public class SettingsActivity extends AppCompatActivity {
 
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
-                prefs.edit().putInt(RainPreferences.KEY_SPEED, seekBar.getProgress()).apply();
+                int progress = seekBar.getProgress();
+                updateSpeedLabel(progress);
+                if (previewRain != null) {
+                    previewRain.setSpeedProgress(progress);
+                }
+                prefs.edit().putInt(RainPreferences.KEY_SPEED, progress).apply();
             }
         });
 
-        // Live change listeners for switches to persist immediately
-        switchVirus.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.edit().putBoolean(RainPreferences.KEY_VIRUS, isChecked).apply());
-        switchGold.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.edit().putBoolean(RainPreferences.KEY_GOLD, isChecked).apply());
-        switchMessages.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.edit().putBoolean(RainPreferences.KEY_MESSAGES, isChecked).apply());
-        switchDepth.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.edit().putBoolean(RainPreferences.KEY_DEPTH, isChecked).apply());
-        switchGlitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.edit().putBoolean(RainPreferences.KEY_GLITCH, isChecked).apply());
-        switchTouch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                prefs.edit().putBoolean(RainPreferences.KEY_TOUCH, isChecked).apply());
+        // Live change listeners for switches to persist immediately and update preview
+        bindSwitch(switchVirus, prefs, RainPreferences.KEY_VIRUS);
+        bindSwitch(switchGold, prefs, RainPreferences.KEY_GOLD);
+        bindSwitch(switchMessages, prefs, RainPreferences.KEY_MESSAGES);
+        bindSwitch(switchDepth, prefs, RainPreferences.KEY_DEPTH);
+        bindSwitch(switchGlitch, prefs, RainPreferences.KEY_GLITCH);
+        bindSwitch(switchTouch, prefs, RainPreferences.KEY_TOUCH);
 
         // Setup 6-color theme dots selector
         setupThemeSelector(prefs);
@@ -155,6 +201,19 @@ public class SettingsActivity extends AppCompatActivity {
             Toast.makeText(this, "Settings Saved", Toast.LENGTH_SHORT).show();
             finish();
         });
+
+        TextView footerText = findViewById(R.id.text_footer_credits);
+        if (footerText != null) {
+            try {
+                PackageInfo pkgInfo = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                        ? getPackageManager().getPackageInfo(getPackageName(), PackageManager.PackageInfoFlags.of(0))
+                        : getPackageManager().getPackageInfo(getPackageName(), 0);
+                if (pkgInfo != null && pkgInfo.versionName != null && !pkgInfo.versionName.isEmpty()) {
+                    footerText.setText("// SUBSTRATA LABS • v" + pkgInfo.versionName);
+                }
+            } catch (Exception ignored) {
+            }
+        }
 
         View footerCredits = findViewById(R.id.footer_credits);
         if (footerCredits != null) {
@@ -166,6 +225,52 @@ public class SettingsActivity extends AppCompatActivity {
                 }
             });
         }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void attachScrollSafeSliderTouch(SeekBar seekBar) {
+        seekBar.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                v.getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                v.getParent().requestDisallowInterceptTouchEvent(false);
+            }
+            return false;
+        });
+    }
+
+    private void bindSwitch(SwitchCompat sw, SharedPreferences prefs, String key) {
+        sw.setChecked(prefs.getBoolean(key, true));
+        sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            prefs.edit().putBoolean(key, isChecked).apply();
+            if (previewRain != null) {
+                previewRain.reloadPreferences();
+            }
+        });
+    }
+
+    private void updateDensityLabel(int progress) {
+        if (valueDensity != null) {
+            valueDensity.setText(progress + "%");
+        }
+    }
+
+    private void updateSpeedLabel(int progress) {
+        float mult = RainPreferences.calculateSpeedMultiplier(progress);
+        if (valueSpeed != null) {
+            valueSpeed.setText(String.format(Locale.US, "%d%% • %.1fx", progress, mult));
+        }
+        if (previewSpeedBadge != null) {
+            previewSpeedBadge.setText(String.format(Locale.US, "LIVE • %.1fx", mult));
+        }
+    }
+
+    private void updatePowerSaveHint() {
+        if (powerSaveHint == null) return;
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        boolean powerSave = pm != null && pm.isPowerSaveMode();
+        powerSaveHint.setVisibility(powerSave ? View.VISIBLE : View.GONE);
     }
 
     private void setupThemeSelector(SharedPreferences prefs) {
@@ -208,6 +313,9 @@ public class SettingsActivity extends AppCompatActivity {
     private void selectTheme(String themeKey) {
         this.selectedTheme = themeKey;
         updateThemeSelectionUI();
+        if (previewRain != null) {
+            previewRain.setThemeKey(themeKey);
+        }
 
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         prefs.edit().putString(RainPreferences.KEY_THEME, themeKey).apply();
@@ -233,11 +341,46 @@ public class SettingsActivity extends AppCompatActivity {
             title.setTextColor(palette.textColor);
             title.setShadowLayer(12, 0, 0, palette.glowColor);
         }
+        if (valueDensity != null) {
+            valueDensity.setTextColor(palette.textColor);
+        }
+        if (valueSpeed != null) {
+            valueSpeed.setTextColor(palette.textColor);
+        }
+        if (previewSpeedBadge != null) {
+            previewSpeedBadge.setTextColor(palette.textColor);
+        }
+        if (previewFrame != null) {
+            float density = getResources().getDisplayMetrics().density;
+            int borderStroke = Math.max(1, Math.round(density));
+            int borderColor = Color.argb(
+                    115,
+                    Color.red(palette.glowColor),
+                    Color.green(palette.glowColor),
+                    Color.blue(palette.glowColor));
+            GradientDrawable frameBg = new GradientDrawable();
+            frameBg.setColor(Color.BLACK);
+            frameBg.setStroke(borderStroke, borderColor);
+            previewFrame.setBackground(frameBg);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        updatePowerSaveHint();
+        if (previewRain != null) {
+            previewRain.reloadPreferences();
+            previewRain.startAnimation();
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        if (previewRain != null) {
+            previewRain.stopAnimation();
+        }
         saveSettings();
     }
 

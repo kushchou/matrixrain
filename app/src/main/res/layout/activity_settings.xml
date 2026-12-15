@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root_settings"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     android:background="#000000"
-    android:fillViewport="true"
     android:filterTouchesWhenObscured="true">
 
+    <!-- Pinned Header + Live Preview -->
     <LinearLayout
-        android:id="@+id/settings_content_container"
+        android:id="@+id/settings_header_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingLeft="24dp"
         android:paddingRight="24dp"
         android:paddingTop="16dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="12dp">
 
         <!-- Glowing Terminal Header -->
         <LinearLayout
@@ -24,8 +25,8 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="16dp"
-            android:layout_marginBottom="24dp">
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="12dp">
 
             <TextView
                 android:id="@+id/settings_prompt"
@@ -51,6 +52,52 @@
                 android:shadowDy="0"
                 android:shadowRadius="12" />
         </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/settings_preview_frame"
+            android:layout_width="match_parent"
+            android:layout_height="128dp"
+            android:padding="1dp">
+
+            <app.matrixrain.MatrixRainView
+                android:id="@+id/settings_preview_rain"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/preview_speed_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="8dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:background="#B3000000"
+                android:text="LIVE • 1.0x"
+                android:textColor="#00FF66"
+                android:textSize="11sp"
+                android:fontFamily="@font/share_tech_mono" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/settings_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/settings_content_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="24dp"
+            android:paddingRight="24dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="32dp">
 
         <!-- Color Palette Theme Selector -->
         <TextView
@@ -218,44 +265,95 @@
         </LinearLayout>
 
         <!-- Density -->
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Glyph Size"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:fontFamily="@font/share_tech_mono" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Glyph Size"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:fontFamily="@font/share_tech_mono" />
+
+            <TextView
+                android:id="@+id/value_density"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="50%"
+                android:textColor="#00FF66"
+                android:textSize="14sp"
+                android:fontFamily="@font/share_tech_mono" />
+        </LinearLayout>
 
         <SeekBar
             android:id="@+id/seekbar_density"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
             android:max="100"
             android:progress="50"
             android:progressTint="#00FF66"
             android:thumbTint="#00FF66"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="20dp" />
+            android:layout_marginTop="0dp"
+            android:layout_marginBottom="12dp" />
 
         <!-- Speed -->
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Cascade Speed"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp"
-            android:fontFamily="@font/share_tech_mono" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Cascade Speed"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:fontFamily="@font/share_tech_mono" />
+
+            <TextView
+                android:id="@+id/value_speed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="70% • 1.0x"
+                android:textColor="#00FF66"
+                android:textSize="14sp"
+                android:fontFamily="@font/share_tech_mono" />
+        </LinearLayout>
 
         <SeekBar
             android:id="@+id/seekbar_speed"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp"
             android:max="100"
             android:progress="70"
             android:progressTint="#00FF66"
             android:thumbTint="#00FF66"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="24dp" />
+            android:layout_marginTop="0dp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/text_power_save_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Battery Saver active — wallpaper runs at 0.5x cadence"
+            android:textColor="#CCFFB700"
+            android:textSize="11sp"
+            android:fontFamily="@font/share_tech_mono"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone" />
 
         <!-- Section Divider -->
         <View
@@ -381,11 +479,12 @@
                 android:id="@+id/text_footer_credits"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="// SUBSTRATA LABS • v1.0.1"
+                android:text="// SUBSTRATA LABS • v1.0.2"
                 android:textColor="#80FFFFFF"
                 android:textSize="12sp"
                 android:fontFamily="@font/share_tech_mono" />
         </LinearLayout>
 
-    </LinearLayout>
-</ScrollView>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
