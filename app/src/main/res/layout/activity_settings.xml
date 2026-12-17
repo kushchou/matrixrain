@@ -56,29 +56,12 @@
         <FrameLayout
             android:id="@+id/settings_preview_frame"
             android:layout_width="match_parent"
-            android:layout_height="128dp"
-            android:padding="1dp">
+            android:layout_height="128dp">
 
             <app.matrixrain.MatrixRainView
                 android:id="@+id/settings_preview_rain"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
-
-            <TextView
-                android:id="@+id/preview_speed_badge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top|end"
-                android:layout_margin="8dp"
-                android:paddingLeft="8dp"
-                android:paddingRight="8dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
-                android:background="#B3000000"
-                android:text="LIVE • 1.0x"
-                android:textColor="#00FF66"
-                android:textSize="11sp"
-                android:fontFamily="@font/share_tech_mono" />
         </FrameLayout>
     </LinearLayout>
 
@@ -87,7 +70,11 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:requiresFadingEdge="vertical"
+        android:fadingEdgeLength="18dp"
+        android:scrollbars="none"
+        android:clipToPadding="false">
 
         <LinearLayout
             android:id="@+id/settings_content_container"
@@ -357,9 +344,11 @@
 
         <!-- Section Divider -->
         <View
+            android:id="@+id/settings_divider"
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="#2000FF66"
+            android:layout_marginTop="4dp"
             android:layout_marginBottom="20dp" />
 
         <!-- Features -->

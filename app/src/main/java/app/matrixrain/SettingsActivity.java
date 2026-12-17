@@ -6,8 +6,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -36,7 +38,9 @@ public class SettingsActivity extends AppCompatActivity {
     private SwitchCompat switchVirus, switchGold, switchMessages, switchDepth, switchGlitch, switchTouch;
     private MatrixRainView previewRain;
     private FrameLayout previewFrame;
-    private TextView previewSpeedBadge, valueDensity, valueSpeed, powerSaveHint;
+    private TextView valueDensity, valueSpeed, powerSaveHint;
+    private View settingsDivider;
+    private Button btnApply;
     private String selectedTheme = RainPreferences.DEFAULT_THEME;
 
     private static class ThemeDotView {
@@ -98,10 +102,10 @@ public class SettingsActivity extends AppCompatActivity {
 
         previewFrame = findViewById(R.id.settings_preview_frame);
         previewRain = findViewById(R.id.settings_preview_rain);
-        previewSpeedBadge = findViewById(R.id.preview_speed_badge);
         valueDensity = findViewById(R.id.value_density);
         valueSpeed = findViewById(R.id.value_speed);
         powerSaveHint = findViewById(R.id.text_power_save_hint);
+        settingsDivider = findViewById(R.id.settings_divider);
 
         if (previewRain != null) {
             previewRain.setPreviewScale(0.7f);
@@ -115,7 +119,7 @@ public class SettingsActivity extends AppCompatActivity {
         switchDepth = findViewById(R.id.switch_depth);
         switchGlitch = findViewById(R.id.switch_glitch);
         switchTouch = findViewById(R.id.switch_touch);
-        Button btnApply = findViewById(R.id.btn_apply);
+        btnApply = findViewById(R.id.btn_apply);
 
         // Load current settings
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
@@ -261,9 +265,6 @@ public class SettingsActivity extends AppCompatActivity {
         if (valueSpeed != null) {
             valueSpeed.setText(String.format(Locale.US, "%d%% • %.1fx", progress, mult));
         }
-        if (previewSpeedBadge != null) {
-            previewSpeedBadge.setText(String.format(Locale.US, "LIVE • %.1fx", mult));
-        }
     }
 
     private void updatePowerSaveHint() {
@@ -347,21 +348,74 @@ public class SettingsActivity extends AppCompatActivity {
         if (valueSpeed != null) {
             valueSpeed.setTextColor(palette.textColor);
         }
-        if (previewSpeedBadge != null) {
-            previewSpeedBadge.setTextColor(palette.textColor);
-        }
+
+        float density = getResources().getDisplayMetrics().density;
+        int r = Color.red(palette.textColor);
+        int g = Color.green(palette.textColor);
+        int b = Color.blue(palette.textColor);
+
         if (previewFrame != null) {
-            float density = getResources().getDisplayMetrics().density;
+            float radiusPx = 12f * density;
             int borderStroke = Math.max(1, Math.round(density));
             int borderColor = Color.argb(
-                    115,
+                    128,
                     Color.red(palette.glowColor),
                     Color.green(palette.glowColor),
                     Color.blue(palette.glowColor));
+
             GradientDrawable frameBg = new GradientDrawable();
             frameBg.setColor(Color.BLACK);
-            frameBg.setStroke(borderStroke, borderColor);
+            frameBg.setCornerRadius(radiusPx);
             previewFrame.setBackground(frameBg);
+            previewFrame.setClipToOutline(true);
+
+            GradientDrawable frameBorder = new GradientDrawable();
+            frameBorder.setColor(Color.TRANSPARENT);
+            frameBorder.setCornerRadius(radiusPx);
+            frameBorder.setStroke(borderStroke, borderColor);
+            previewFrame.setForeground(frameBorder);
+        }
+
+        ColorStateList accentList = ColorStateList.valueOf(palette.textColor);
+        ColorStateList trackBgList = ColorStateList.valueOf(0x33FFFFFF);
+        for (SeekBar bar : new SeekBar[] { seekDensity, seekSpeed }) {
+            if (bar != null) {
+                bar.setProgressTintList(accentList);
+                bar.setThumbTintList(accentList);
+                bar.setProgressBackgroundTintList(trackBgList);
+            }
+        }
+
+        int[][] switchStates = new int[][] {
+            new int[] { android.R.attr.state_checked },
+            new int[] {}
+        };
+        ColorStateList switchThumbTint = new ColorStateList(
+                switchStates,
+                new int[] { palette.textColor, 0xFF7A8580 });
+        ColorStateList switchTrackTint = new ColorStateList(
+                switchStates,
+                new int[] { Color.argb(96, r, g, b), 0xFF262A28 });
+        for (SwitchCompat sw : new SwitchCompat[] {
+                switchVirus, switchGold, switchMessages, switchDepth, switchGlitch, switchTouch }) {
+            if (sw != null) {
+                sw.setThumbTintList(switchThumbTint);
+                sw.setTrackTintList(switchTrackTint);
+            }
+        }
+
+        if (settingsDivider != null) {
+            settingsDivider.setBackgroundColor(Color.argb(48, r, g, b));
+        }
+
+        if (btnApply != null) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(palette.textColor);
+            pill.setCornerRadius(28f * density);
+            RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x33000000), pill, null);
+            btnApply.setBackground(ripple);
+            double brightness = 0.299 * r + 0.587 * g + 0.114 * b;
+            btnApply.setTextColor(brightness >= 140.0 ? Color.BLACK : Color.WHITE);
         }
     }
 
