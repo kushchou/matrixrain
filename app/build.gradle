@@ -16,15 +16,18 @@ android {
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Signing details come only from the environment or ~/.gradle/gradle.properties.
+    // Never commit a keystore, a password or a default for either.
+    // With no keystore configured (CI, F-Droid), the release build is unsigned.
+    def releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH")
+
     signingConfigs {
         release {
-            def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH") ?: "../release.keystore"
-            def keystoreFile = file(keystorePath)
-            if (keystoreFile.exists()) {
-                storeFile keystoreFile
-                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: project.findProperty("KEYSTORE_PASSWORD") ?: "matrixrain"
+            if (releaseKeystorePath) {
+                storeFile file(releaseKeystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: project.findProperty("KEYSTORE_PASSWORD")
                 keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: project.findProperty("KEY_ALIAS") ?: "matrixrain"
-                keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: project.findProperty("KEY_PASSWORD") ?: "matrixrain"
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: project.findProperty("KEY_PASSWORD") ?: storePassword
             }
         }
     }
@@ -35,8 +38,7 @@ android {
             versionNameSuffix "-debug"
         }
         release {
-            def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: project.findProperty("KEYSTORE_PATH") ?: "../release.keystore"
-            if (file(keystorePath).exists()) {
+            if (releaseKeystorePath) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled true
